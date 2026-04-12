@@ -35,7 +35,7 @@ PRD (optional) → Requirements → Outline → Spec → Spec-to-Tasks → Execu
 
 Each phase produces a JSON artifact. The next phase consumes it. No agent reads the previous chat session. No agent guesses intent. The artifact on disk is the only source of truth.
 
-The executor (DarkFactory's headless engine) is a separate, optional component. The orchestrator is pure control plane — it can drive any agent that supports MCP.
+The executor (DarkFactory's headless engine) is a separate, optional component that is not yet publicly released. The orchestrator is pure control plane — it can drive any agent that supports MCP.
 
 ---
 
@@ -169,7 +169,7 @@ The rulebook for each phase lives in `workflows/` inside the package and is bund
 ┌─────────────────────────────────────────────────────┐
 │           EXECUTION PLANE (optional)                 │
 │                                                      │
-│   DarkFactory headless engine                        │
+│   DarkFactory headless engine (not yet public)       │
 │   Test → Execute → CI → Audit → Complete             │
 │   Runs against the same artifact tree                │
 └─────────────────────────────────────────────────────┘

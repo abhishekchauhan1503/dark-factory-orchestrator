@@ -3,3 +3,13 @@ dist/
 .jest-cache/
 *.tsbuildinfo
 .DS_Store
+
+# Secrets and credentials — never commit these
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.secret
+credentials/
+secrets/

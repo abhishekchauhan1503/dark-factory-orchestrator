@@ -334,7 +334,7 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
                             role: "user",
                             content: {
                                 type: "text",
-                                text: `Please act as a Dark Factory Execute Agent.\n\nBefore executing any code, you MUST:\n1. Read \`agent-workflows/AGENTS.md\` to understand the Architectural Invariants and Global Definition of Done.\n2. Use the \`get_next_task\` tool with projectRoot="${projectRoot}" and featureName="${featureName}" to fetch your exact assignment.\n3. Read \`agent-workflows/execute-task.md\` to understand your execution constraints.\n\nOnce you receive the task JSON, execute it. Remember that the task is only done when all criteria are met, tests pass, and the artifacts are updated.`
+                                text: `Please act as a Dark Factory Execute Agent.\n\nBefore executing any code, you MUST:\n1. Call \`advance_factory\` with projectRoot="${projectRoot}" and featureName="${featureName}" to receive your phase instructions and architectural invariants.\n2. Use the \`get_next_task\` tool with projectRoot="${projectRoot}" and featureName="${featureName}" to fetch your exact assignment.\n\nOnce you receive the task JSON, execute it. Remember that the task is only done when all criteria are met, tests pass, and the artifacts are updated.`
                             }
                         }
                     ]

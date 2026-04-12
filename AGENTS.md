@@ -62,35 +62,32 @@ When acting as a "Dark Factory Orchestrator," the agent must dynamically determi
 To advance a feature (`<feature_id>`), evaluate these conditions in order:
 
 1. **Check `specs/features/<feature_id>/architecture/requirements.json`. Does it exist?**
-   - **NO:** Read `agent-workflows/requirements-mode.md` and execute Requirements Mode.
+   - **NO:** Read `workflows/requirements.md` and execute Requirements Mode.
    - **YES:** Move to step 2.
 
 2. **Check `specs/features/<feature_id>/architecture/outline.json`. Does it exist?**
-   - **NO:** Read `agent-workflows/outline-mode.md` and execute Outline Mode.
+   - **NO:** Read `workflows/outline.md` and execute Outline Mode.
    - **YES:** Move to step 3.
 
 3. **Read `outline.json`. For every component (`C-1`, `C-2`, etc.), check if `specs/features/<feature_id>/components/<C-ID>/spec-<C-ID>.json` exists. Are any missing?**
-   - **YES:** Read `agent-workflows/spec-mode.md` and execute Spec Mode for the FIRST missing component.
+   - **YES:** Read `workflows/spec.md` and execute Spec Mode for the FIRST missing component.
    - **NO:** Move to step 4.
 
 4. **Read all existing `spec-<C-ID>.json` files. For each, check if a corresponding `specs/features/<feature_id>/components/<C-ID>/tasks-<C-ID>.json` exists. Are any missing?**
-   - **YES:** Read `agent-workflows/spec-to-task.mode.md` and execute Spec-to-Tasks Mode for the FIRST missing task list.
+   - **YES:** Read `workflows/spec-to-task.md` and execute Spec-to-Tasks Mode for the FIRST missing task list.
    - **NO:** Move to step 5.
 
-5. **Determine the next task to execute using the dark-factory-orchestrator MCP tool.**
-   - Call the `get_next_task` tool from the `dark-factory-orchestrator` MCP, passing `projectRoot` (absolute path to the project root) and `featureName` (the problem_id). DO NOT manually parse or grep JSON files here.
-   - Does the script return a task with `"status": "blocked"`?
-     - **YES:** Read `agent-workflows/debug-mode.md` and execute Debug Mode for the blocked task.
-     - **NO:** Move to step 6.
-
-6. **Check if the script returned a task with `"status": "in_progress"` or `"status": "todo"`.**
-   - **YES (THE EXECUTION FIREWALL):** If you arrived here organically from a planning cascade, you MUST halt and yield control to the user via your environment's completion/stop tool. Do NOT automatically begin executing code. If the user explicitly prompts you to "Execute the next task," read `agent-workflows/execute-task.md` and execute the exact task payload returned by the script.
-   - **NO (Script returned no tasks):** The feature is completely implemented. Output a success message and halt.
+5. **Execution Routing (The MCP Delegation):** You MUST NOT manually parse the `tasks-*.json` files to determine your next action. The orchestration state is strictly managed by the `dark-factory-orchestrator` MCP server.
+   - **THE EXECUTION FIREWALL:** If you arrived here organically from a planning cascade, you MUST halt and yield control to the user. Do NOT automatically begin executing code.
+   - **When explicitly prompted to execute:** You must use the `get_next_task` MCP tool (passing `projectRoot` and `featureName`) to fetch your marching orders.
+   - **If the tool returns a Blocked task:** Read `workflows/debug.md` and execute Debug Mode for that task.
+   - **If the tool returns an In Progress or Todo task:** Read `workflows/execute.md` and execute Execute Task Mode.
+   - **If the tool returns "All tasks complete":** The feature is done. Output a success message and halt.
 
 **Rules for Auto-Routing:**
 - Never guess the state. Always use tools (`ls`, `cat`, `read_file`) to verify directory contents.
 - Execute ONLY ONE mode or task per run.
-- Always read the corresponding `agent-workflows/<mode>.md` rulebook before generating any output.
+- Always read the corresponding `workflows/<mode>.md` rulebook before generating any output.
 
 ---
 
