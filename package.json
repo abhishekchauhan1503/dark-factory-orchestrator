@@ -1,0 +1,47 @@
+{
+  "name": "dark-factory-orchestrator",
+  "version": "1.0.0",
+  "description": "MCP server for Dark Factory SDLC orchestration — get_next_task, advance_factory, submit_debug_report",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "dark-factory-orchestrator": "dist/cli.js"
+  },
+  "files": [
+    "dist/",
+    "workflows/",
+    "AGENTS.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "postbuild": "printf '#!/usr/bin/env node\\n' | cat - dist/cli.js > dist/cli.tmp && mv dist/cli.tmp dist/cli.js && chmod +x dist/cli.js",
+    "test": "jest",
+    "start": "node dist/cli.js",
+    "dev": "ts-node src/cli.ts",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "type": "commonjs",
+  "keywords": [
+    "mcp",
+    "orchestrator",
+    "dark-factory",
+    "sdlc",
+    "ai-agent",
+    "model-context-protocol"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.3.5",
+    "jest": "^30.2.0",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "license": "ISC"
+}
