@@ -238,22 +238,29 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
                     return { content: [{ type: "text", text: finalPromptText }] };
                 }
                 case "submit_debug_report": {
-                    const { problemId, componentId, taskId, symptom, hypotheses, diagnostics, likelyRootCause, proposedFix } = args;
+                    const { projectRoot, problemId, componentId, taskId, symptom, hypotheses, diagnostics, likelyRootCause, proposedFix } = args;
 
-                    if (!problemId || !componentId || !taskId || !symptom || !hypotheses || !diagnostics || !likelyRootCause || !proposedFix) {
+                    if (!projectRoot || !problemId || !componentId || !taskId || !symptom || !hypotheses || !diagnostics || !likelyRootCause || !proposedFix) {
                         return { isError: true, content: [{ type: "text", text: "Missing required arguments for submit_debug_report" }] };
                     }
 
-                    const featureDir = path.join(args.projectRoot, 'specs', 'features', problemId);
+                    const featureDir = path.join(projectRoot, 'specs', 'features', problemId);
 
-                    let componentDir = path.join(featureDir, 'components', componentId);
+                    const componentDir = path.join(featureDir, 'components', componentId);
                     if (!fs.existsSync(componentDir)) {
-                        // Fallback to flat directory
-                        componentDir = featureDir;
+                        return { isError: true, content: [{ type: "text", text: `Component directory not found: ${componentDir}. Check that componentId matches exactly.` }] };
                     }
 
-                    if (!fs.existsSync(componentDir)) {
-                        fs.mkdirSync(componentDir, { recursive: true });
+                    const tasksPath = path.join(componentDir, `tasks-${componentId}.json`);
+                    if (fs.existsSync(tasksPath)) {
+                        const tasksContent = fs.readFileSync(tasksPath, 'utf-8');
+                        const parsed = JSON.parse(tasksContent);
+                        if (parsed.tasks && Array.isArray(parsed.tasks)) {
+                            const taskExists = parsed.tasks.some((task: any) => task.id === taskId);
+                            if (!taskExists) {
+                                return { isError: true, content: [{ type: "text", text: `Task ${taskId} not found in ${tasksPath}. Verify taskId matches the exact task ID.` }] };
+                            }
+                        }
                     }
 
                     const debugReportPath = path.join(componentDir, `debug-${taskId}.json`);
@@ -270,7 +277,6 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
                     };
                     fs.writeFileSync(debugReportPath, JSON.stringify(report, null, 2));
 
-                    const tasksPath = path.join(componentDir, `tasks-${componentId}.json`);
                     if (fs.existsSync(tasksPath)) {
                         const tasksContent = fs.readFileSync(tasksPath, 'utf-8');
                         const parsed = JSON.parse(tasksContent);
