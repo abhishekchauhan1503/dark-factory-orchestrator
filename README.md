@@ -4,6 +4,19 @@ AI coding agents write code fast. Without governance, they also break things fas
 
 ---
 
+## Status
+
+This project is in active development. The workflow system and 
+advance_factory orchestration are stable and tested across multiple 
+agents. Known limitations:
+
+- **npm package**: Not yet published. Use the ts-node setup from 
+  the Quick Start section until the package is available on npm.
+
+Issues and PRs welcome.
+
+---
+
 ## How it works
 
 The filesystem is the state machine. There are no databases, no API calls, no service dependencies. The orchestrator inspects a well-defined directory tree under `specs/features/<feature-id>/` and returns the exact instructions for the next required phase. Agents never decide what to do next — the orchestrator decides for them.
@@ -65,6 +78,19 @@ advance_factory(
 
 The orchestrator inspects the filesystem, determines the current phase, and returns consolidated instructions the agent can act on immediately. On a net-new feature, it returns requirements mode. On a feature mid-flight, it returns exactly where you left off.
 
+> **Note:** The npm package is not yet published. Until then, clone the 
+> repository and use the local development setup:
+> 
+> ```json
+> {
+>   "mcpServers": {
+>     "dark-factory-orchestrator": {
+>       "command": "npx",
+>       "args": ["ts-node", "/path/to/dark-factory-orchestrator/src/cli.ts"]
+>     }
+>   }
+> }
+> ```
 ---
 
 ## Tools
