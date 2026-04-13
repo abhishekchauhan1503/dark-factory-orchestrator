@@ -218,6 +218,12 @@ export class OrchestratorMcpServer {
                     const invariantsContent = fs.existsSync(invariantsPath) ? fs.readFileSync(invariantsPath, 'utf-8') : "Invariants file not found.";
                     const phaseContent = fs.existsSync(phasePath) ? fs.readFileSync(phasePath, 'utf-8') : `Phase file ${phaseFile} not found.`;
 
+                    const isExecutionPhase = state === "EXECUTE" || state === "DEBUG";
+
+                    const assignmentText = isExecutionPhase
+                        ? `Your assignment:\nUse your \`get_next_task\` tool with projectRoot="${projectRoot}" and featureName="${featureName}" to fetch your exact system state and marching orders.`
+                        : `Your assignment:\nExecute the phase instructions above. Write all required artifacts to disk. When you have completed this phase, call \`advance_factory\` again with the same projectRoot and featureName to advance to the next phase.\n\nDO NOT call \`get_next_task\` — that tool is only for EXECUTE and DEBUG phases.`;
+
                     const finalPromptText = `You are a Dark Factory Agent.
 
 <factory_invariants>
@@ -228,8 +234,7 @@ ${invariantsContent}
 ${phaseContent}
 </phase_instructions>
 
-Your assignment:
-Use your \`get_next_task\` tool with projectRoot="${projectRoot}" and featureName="${featureName}" to fetch your exact system state and marching orders.
+${assignmentText}
 
 TRUST THE ORCHESTRATOR: Do not waste context window reading unrelated files to verify dependencies. Proceed immediately to your assignment.
 
