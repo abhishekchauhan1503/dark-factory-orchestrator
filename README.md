@@ -213,6 +213,14 @@ The engineers who will matter most in two years are not the ones who generated t
 
 ---
 
+## See it in action
+
+[url-pulse](https://github.com/abhishekchauhan1503/url-pulse) is a URL health-check REST API built entirely using dark-factory-orchestrator. A coding agent drove the full pipeline — requirements, architecture outline, component specs, task decomposition, and implementation — with no human-written code.
+
+The complete artifact trail (requirements.json, outline.json, specs, and task lists) is preserved in the [specs/](https://github.com/abhishekchauhan1503/url-pulse/tree/mainline/specs) directory alongside the source code.
+
+---
+
 ## Project Structure Requirements
 
 Your target project must follow this layout for the orchestrator to read state correctly:
