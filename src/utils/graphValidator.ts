@@ -66,7 +66,28 @@ export function validateFeatureDependencyGraph(docsDir: string): ValidationResul
       }
     }
 
-    // TODO: Build adjacency list and check for self-dependencies, missing dependencies, and cycles.
+    const adjacencyList: Record<string, string[]> = {};
+
+    const getUniversalKey = (compId: string, id: string) => {
+      if (id.startsWith(`${compId}-`)) return id;
+      if (id.includes('-TASK-')) return id; // Already looks like a universal formatting
+      return `${compId}-${id}`;
+    };
+
+    for (const file of parsedFiles) {
+      if (!file.component_id || !Array.isArray(file.tasks)) continue;
+
+      for (const task of file.tasks) {
+        if (!task || !task.id) continue;
+        
+        const nodeKey = getUniversalKey(file.component_id, task.id);
+        const dependencies = Array.isArray(task.dependencies) ? task.dependencies : [];
+        
+        adjacencyList[nodeKey] = dependencies.map(dep => getUniversalKey(file.component_id, dep));
+      }
+    }
+
+    // TODO: check for self-dependencies, missing dependencies, and cycles using adjacencyList.
 
     return {
       isValid: errors.length === 0,
