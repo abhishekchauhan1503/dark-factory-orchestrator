@@ -86,6 +86,36 @@ describe('stateScanner', () => {
         expect(result?.task.id).toBe('T2');
     });
 
+    it('should order C-2 before C-10 (numeric, not lexicographic)', async () => {
+        const componentsPath = path.join(mockDir, 'components');
+
+        (fs.readdir as jest.Mock).mockImplementation((dirPath: string, options?: any) => {
+            if (dirPath === componentsPath && options?.withFileTypes) {
+                return Promise.resolve([
+                    { name: 'C-1', isDirectory: () => true },
+                    { name: 'C-10', isDirectory: () => true },
+                    { name: 'C-2', isDirectory: () => true },
+                ]);
+            }
+            if (dirPath === path.join(componentsPath, 'C-1')) return Promise.resolve(['tasks-C-1.json']);
+            if (dirPath === path.join(componentsPath, 'C-2')) return Promise.resolve(['tasks-C-2.json']);
+            if (dirPath === path.join(componentsPath, 'C-10')) return Promise.resolve(['tasks-C-10.json']);
+            return Promise.resolve([]);
+        });
+
+        (fs.readFile as jest.Mock).mockImplementation((filePath: string) => {
+            if (filePath.endsWith('C-1/tasks-C-1.json')) return Promise.resolve(JSON.stringify({ component_id: 'C-1', tasks: [{ id: 'T1', status: 'done' }] }));
+            if (filePath.endsWith('C-2/tasks-C-2.json')) return Promise.resolve(JSON.stringify({ component_id: 'C-2', tasks: [{ id: 'T2', status: 'todo' }] }));
+            if (filePath.endsWith('C-10/tasks-C-10.json')) return Promise.resolve(JSON.stringify({ component_id: 'C-10', tasks: [{ id: 'T3', status: 'todo' }] }));
+            return Promise.reject(new Error('File not found'));
+        });
+
+        const result = await getExecutionPointer(mockDir);
+        expect(result).not.toBeNull();
+        expect(result?.componentId).toBe('C-2');
+        expect(result?.task.id).toBe('T2');
+    });
+
     it('should handle invalid JSON gracefully', async () => {
         (fs.readdir as jest.Mock).mockResolvedValue([
             'spec-to-task-c1.json'

@@ -47,8 +47,13 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
         }
     } catch (e) {}
 
-    // Ensure predictable execution order
-    specFiles.sort();
+    // Ensure predictable numeric execution order (C-2 before C-10)
+    specFiles.sort((a, b) => {
+        const numA = parseInt(a.match(/C-(\d+)/)?.[1] ?? '0', 10);
+        const numB = parseInt(b.match(/C-(\d+)/)?.[1] ?? '0', 10);
+        if (numA !== numB) return numA - numB;
+        return a.localeCompare(b);
+    });
 
     let firstBlocked: SpecTask | null = null;
     let firstBlockedFile = '';
