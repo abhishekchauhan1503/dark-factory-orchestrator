@@ -1,0 +1,56 @@
+{
+  "workflow": "component_spec",
+  "problem_id": "validate-task-graph",
+  "component_id": "C-1",
+  "component_name": "GraphValidatorEngine",
+  "scope_of_spec": "Covers the stateless graph parsing and validation functions inside src/utils/graphValidator.ts.",
+  "overview": "The GraphValidatorEngine serves as a pure business logic core testing the task dependencies defined by AI agents. It accepts an absolute path to a feature's specification component folder, parses all task json files iteratively across subdirectories, builds a unified logical graph containing global ComponentID-TaskID namespaces, and flags any acyclic or missing dependency violations.",
+  "responsibilities": [
+    "Scan through the `specs/features/<featureName>/components/` directory dynamically to discover `tasks-*.json` files.",
+    "Read, parse, and collect all task objects, unifying their IDs as `[ComponentName]-[TaskID]` for safe global tracking.",
+    "Perform graph integrity evaluations focusing on self-dependencies, missing dependencies, and Directed Acyclic Graph (DAG) cyclic assertions.",
+    "Output deterministic failure strings enumerating precisely which node combinations failed the validation rules."
+  ],
+  "interfaces": {
+    "apis": [
+      {
+        "name": "validateFeatureDependencyGraph",
+        "description": "Exposed functional export meant to be called by the orchestrator handler. Evaluates a full feature directory and synchronously builds + tests the graph.",
+        "method": "GET",
+        "path": "src/utils/graphValidator.ts",
+        "request": {
+          "query_params": [],
+          "headers": [],
+          "body_schema": "{ docsDir: string }"
+        },
+        "response": {
+          "status_codes": [200, 400],
+          "body_schema": "{ isValid: boolean, errors: string[] }"
+        },
+        "related_requirements": ["FR-2", "FR-3", "NFR-2"]
+      }
+    ],
+    "events": [],
+    "data_models": []
+  },
+  "behavior": [
+    "Locates the component subdirectories recursively under docsDir.",
+    "Builds an adjacency list mapping string to string array (Dependent -> Dependencies).",
+    "Generates universal node keys explicitly as `<ComponentID>-<TaskID>` (e.g., C-1-TASK-2).",
+    "Uses Kahn's algorithm or recursive DFS to detect and compile cycles into error strings.",
+    "Identifies references to keys not found across the entire parsed list and flags them."
+  ],
+  "edge_cases": [
+    "Handles malformed string fields where 'ComponentID' isn't properly formatted.",
+    "Safely ignores syntax-broken JSON files without halting the entire validation execution.",
+    "Gracefully handles features with zero components (empty valid state)."
+  ],
+  "constraints_and_considerations": [
+    "Must execute with high performance and pure algorithmic stability to avoid degrading orchestrator UX.",
+    "Logically decoupled; zero awareness of MCP server socket logic."
+  ],
+  "related_requirements": ["FR-2", "FR-3", "FR-4", "FR-5", "FR-6", "NFR-1", "NFR-2"],
+  "spec_open_questions": [
+    "[DESIGN_DECISION] Returning full cycle paths is helpful but requires deeper traversal tracking. Decision: Return simple cycle boolean triggers initially to maximize stability and speed, per the reliability-over-complexity project intent."
+  ]
+}

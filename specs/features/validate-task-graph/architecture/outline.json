@@ -1,0 +1,45 @@
+{
+  "workflow": "architecture_outline",
+  "problem_id": "validate-task-graph",
+  "architecture_summary": "The validation feature is split cleanly into a pure backend utility graph testing engine and a facade interface hooked into the overarching MCP server. The graph engine evaluates logical rules, and the MCP layer handles feature path resolutions and tool exposure.",
+  "components": [
+    {
+      "id": "C-1",
+      "name": "GraphValidatorEngine",
+      "purpose": "Provides pure functional directed acyclic graph validation decoupled from server state",
+      "responsibilities": [
+        "Traverses physical task JSON files to dynamically map node ID relationships.",
+        "Assembles node keys universally using ComponentID-TaskID format.",
+        "Performs missing dependency, self-dependency, and circular dependency checks.",
+        "Generates strongly typed explicit string outputs describing validation states."
+      ],
+      "related_requirements": ["FR-2", "FR-3", "FR-4", "FR-5", "FR-6", "NFR-1", "NFR-2"]
+    },
+    {
+      "id": "C-2",
+      "name": "OrchestratorMcpExtension",
+      "purpose": "Interfaces the graph validation engine directly out to external AI agent callers.",
+      "responsibilities": [
+        "Registers the new validate_task_graph tool schema.",
+        "Parses projectRoot and featureName and orchestrates file ingestion for the engine.",
+        "Handles JSON serialization of output payloads back into tool messages."
+      ],
+      "related_requirements": ["FR-1", "FR-7", "C-1"]
+    }
+  ],
+  "data_flows": [
+    {
+      "from": "C-2",
+      "to": "C-1",
+      "description": "MCP server receives a tool request and delegates the parsed feature directory absolute path to the Graph Engine."
+    },
+    {
+      "from": "C-1",
+      "to": "C-2",
+      "description": "Graph Engine emits string array payload of errors (or singular success) back to the server for user relay."
+    }
+  ],
+  "open_design_questions": [
+    "[DESIGN_DECISION] Should the string output format of cycle reports include the entire cycle path traced out for convenience?"
+  ]
+}

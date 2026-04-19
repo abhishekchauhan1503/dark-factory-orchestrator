@@ -1,0 +1,79 @@
+{
+  "workflow": "tasks_from_spec",
+  "problem_id": "validate-task-graph",
+  "component_id": "C-2",
+  "tasks": [
+    {
+      "id": "C-2-TASK-1",
+      "status": "todo",
+      "title": "Register validate_task_graph inside ListToolsRequestSchema",
+      "description": "Modify `src/orchestratorMcpServer.ts` by appending the schema struct for `validate_task_graph` into the `ListToolsRequestSchema` array. Make sure the properties precisely specify string parameters for `projectRoot` and `featureName` matching the schema defined in the C-2 Spec.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-1"],
+      "related_spec_sections": ["responsibilities[0]", "interfaces.apis[0]"],
+      "dependencies": [],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Tool is published on client `list_tools` calls successfully.",
+        "Schema strongly enforces types to limit edge case bad requests.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-1: register validate_task_graph JSON schema over MCP"
+    },
+    {
+      "id": "C-2-TASK-2",
+      "status": "todo",
+      "title": "Wire execution callback routing to GraphValidatorEngine",
+      "description": "Implement the `validate_task_graph` request target in the `CallToolRequestSchema` switch statement of `src/orchestratorMcpServer.ts`. Assert payload integrity (existence of `projectRoot` and `featureName`), merge valid paths mathematically pointing to the specific validation graph scope, and then wait on the async response from `validateFeatureDependencyGraph(docsDir)`.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-1", "FR-7"],
+      "related_spec_sections": ["responsibilities[1]", "responsibilities[2]", "behavior[1]", "behavior[2]", "behavior[3]", "behavior[4]"],
+      "dependencies": ["C-2-TASK-1"],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Handler strictly asserts inputs returning textual errors gracefully if input parsing fails.",
+        "Method reliably bridges input to the external Graph Engine.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-2: route validation requests through tool invoke layer"
+    },
+    {
+      "id": "C-2-TASK-3",
+      "status": "todo",
+      "title": "Format execution status output strings returned to clients",
+      "description": "Translate the struct payload returned from `validateFeatureDependencyGraph` back into valid MCP `[{type: \"text\", text: ...}]` syntax in `src/orchestratorMcpServer.ts`. Convert invalid boolean returns with string array dependencies into numbered bullet lists, and craft a formalized success text when structurally intact.",
+      "area": "backend",
+      "priority": "P1",
+      "related_requirements": ["FR-7"],
+      "related_spec_sections": ["responsibilities[3]", "behavior[5]", "edge_cases[1]"],
+      "dependencies": ["C-2-TASK-2"],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Failing evaluations pass clean descriptive strings back to conversational agents without socket crashes.",
+        "Successful evaluations confirm integrity with standard success message formatting.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-3: parse feature testing structs into graphical textual output arrays"
+    }
+  ]
+}

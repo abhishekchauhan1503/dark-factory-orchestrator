@@ -1,0 +1,54 @@
+{
+  "workflow": "component_spec",
+  "problem_id": "validate-task-graph",
+  "component_id": "C-2",
+  "component_name": "OrchestratorMcpExtension",
+  "scope_of_spec": "Covers modifications to src/orchestratorMcpServer.ts handling the registration of the validate_task_graph tool schema and routing execution to the GraphValidatorEngine.",
+  "overview": "The OrchestratorMcpExtension exposes a programmatic bridge for AI conversational agents (calling the tools via ModelContextProtocol). It defines the strict JSON schema required to instantiate the graph validation hook and relays string failures or success criteria directly back into the LLM context window natively.",
+  "responsibilities": [
+    "Register `validate_task_graph` formally within the MCP server's ListToolsRequestSchema handler.",
+    "Implement the handler block inside `CallToolRequestSchema` intercepting the `validate_task_graph` identifier.",
+    "Sanitize arguments: projectRoot and featureName, asserting that they exist and map to physical feature specs.",
+    "Safely invoke the GraphValidatorEngine utility and translate its struct into a normalized response payload `[{ type: \"text\", text: \"...\" }]`."
+  ],
+  "interfaces": {
+    "apis": [
+      {
+        "name": "validate_task_graph",
+        "description": "JSON tool schema representation broadcast over MCP to connected clients.",
+        "method": "POST",
+        "path": "ListToolsRequestSchema/validate_task_graph",
+        "request": {
+          "query_params": [],
+          "headers": [],
+          "body_schema": "{ projectRoot: string, featureName: string }"
+        },
+        "response": {
+          "status_codes": [200, 400],
+          "body_schema": "MCP CallToolResponse { content: [{ type: 'text', text: string }] }"
+        },
+        "related_requirements": ["FR-1", "FR-7"]
+      }
+    ],
+    "events": [],
+    "data_models": []
+  },
+  "behavior": [
+    "Registers tool schema containing clear descriptions mapping `projectRoot` and `featureName` definitions.",
+    "Listens for tool calls where `request.params.name === 'validate_task_graph'`.",
+    "Validates argument object dynamically before triggering any filesystem reads.",
+    "Combines projectRoot + '/specs/features/' + featureName mathematically.",
+    "Invokes `validateFeatureDependencyGraph(docsDir)`.",
+    "Formats output. If invalid, creates bullet point string lists of errors. If valid, responds 'Execution graph validation passed. Tasks are clear for processing.'"
+  ],
+  "edge_cases": [
+    "Handles malformed, absent, or explicitly empty featureName arguments gracefully without crashing the server.",
+    "Handles errors thrown downstream by the graph validation engine gracefully by catching them and returning stringified MCP error responses."
+  ],
+  "constraints_and_considerations": [
+    "Must not inject synchronous blocking loops spanning longer than absolute necessary to read small JSON files.",
+    "Must preserve the architectural boundary separating parsing strings and graph traversal. The payload translation shouldn't bleed graph traversal logic."
+  ],
+  "related_requirements": ["FR-1", "FR-7"],
+  "spec_open_questions": []
+}

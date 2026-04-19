@@ -1,0 +1,65 @@
+{
+  "workflow": "requirements",
+  "problem_id": "validate-task-graph",
+  "problem_summary": "Agents lack a tool to validate the structural integrity of the task execution graphs they define. We need a system that reads component task lists for a given feature, builds a dependency DAG using unique Node IDs (ComponentID-TaskID), and checks for missing dependencies, self-dependencies, and circular deadlocks.",
+  "original_user_prompt": "We want to add a new feature to this orchestrator which will allow validating the task dependency graph. Example - If we create an execution graph which shows what order to execute the tasks in, does it actually resolve? Or do we get some deadlocks, missing dependencies etc. Our goal is that once the coding agents are done defining the tasks, they should be able to validate the tasks using the orchestrator to make sure things are defined correctly. This will be exposed as a new tool through the MCP server.",
+  "context_notes": "Validation must act upon the standard JSON spec formats (tasks-*.json). Nodes in the DAG must span globally across a feature, so ComponentID combined with TaskID provides a universally unique resolution hook.",
+  "functional_requirements": [
+    {
+      "id": "FR-1",
+      "text": "Expose a new MCP server tool named validate_task_graph mapping to projectRoot and featureName.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-2",
+      "text": "Parse all tasks-*.json files from all component subdirectories inside a specific feature.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-3",
+      "text": "Construct a directed graph mapping out all dependencies. Each node is uniquely identified by the pattern ComponentID-TaskID.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-4",
+      "text": "Detect and report any task referencing a dependency that does not exist in the graph.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-5",
+      "text": "Detect and report any task establishing a dependency edge backwards onto itself.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-6",
+      "text": "Detect and report cyclical loops / deadlocks indicating a failure of DAG criteria.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-7",
+      "text": "Return comprehensive explicit string payloads describing errors when validation fails, and a success confirmation text when it succeeds.",
+      "priority": "MUST"
+    }
+  ],
+  "non_functional_requirements": [
+    {
+      "id": "NFR-1",
+      "text": "Execute synchronously and operate efficiently enough to handle graphs of up to 1000 tasks near-instantly.",
+      "priority": "MUST"
+    },
+    {
+      "id": "NFR-2",
+      "text": "Encapsulate pure graph testing logic discretely within src/utils/graphValidator.ts.",
+      "priority": "MUST"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C-1",
+      "text": "Must be integrated directly to orchestratorMcpServer.ts."
+    }
+  ],
+  "open_questions": [
+    "[DESIGN_DECISION] Should the string output format of cycle reports include the entire cycle path traced out for convenience?"
+  ]
+}

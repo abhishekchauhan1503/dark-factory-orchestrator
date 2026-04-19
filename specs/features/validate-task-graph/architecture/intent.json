@@ -1,0 +1,16 @@
+{
+  "problem_id": "validate-task-graph",
+  "weighted_priorities": [
+    {
+      "attribute": "reliability vs complexity",
+      "weight": 9,
+      "description": "Validation checks must be deeply rigorous and reliable so that dark factory agents confidently depend on them to ensure perfect execution graph states without relying on human oversight."
+    }
+  ],
+  "escalation_triggers": [
+    {
+      "condition": "Failure to accurately assess component-level task overlap.",
+      "justification": "If task schemas change and component IDs are difficult to uniquely fuse with task IDs, human intervention is needed to standardize string serialization constraints across the Factory orchestrator."
+    }
+  ]
+}

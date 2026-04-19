@@ -1,0 +1,103 @@
+{
+  "workflow": "tasks_from_spec",
+  "problem_id": "validate-task-graph",
+  "component_id": "C-1",
+  "tasks": [
+    {
+      "id": "C-1-TASK-1",
+      "status": "todo",
+      "title": "Implement file discovery mapping tasks-*.json over feature subdirectories",
+      "description": "Create the skeleton for `validateFeatureDependencyGraph(docsDir)` within `src/utils/graphValidator.ts`. Implement the logic to recursively locate component subdirectories under `docsDir`, extract any JSON files matching `tasks-*.json`, and read their contents.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-2"],
+      "related_spec_sections": ["responsibilities[0]", "behavior[0]"],
+      "dependencies": [],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Module correctly exports `validateFeatureDependencyGraph`.",
+        "Method reliably searches subdirectories and reads tasks configurations.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-1: implement tasks file discovery logic for graph validator"
+    },
+    {
+      "id": "C-1-TASK-2",
+      "status": "todo",
+      "title": "Build logical dependency DAG extracting unique node dependencies",
+      "description": "Expand `validateFeatureDependencyGraph` to iterate over the ingested JSON files. Extract all tasks and map their relationships to an adjacency list. Ensure keys are strictly concatenated universally using `<ComponentID>-<TaskID>` (e.g. C-1-TASK-2) mapping dependent -> dependencies.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-3"],
+      "related_spec_sections": ["responsibilities[1]", "behavior[1]", "behavior[2]"],
+      "dependencies": ["C-1-TASK-1"],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Function parses standard string representations explicitly into component-aware keys.",
+        "Properly maps declared dependencies per task out to the universal scope.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-2: build graph adjacency matrix with global component hashing"
+    },
+    {
+      "id": "C-1-TASK-3",
+      "status": "todo",
+      "title": "Implement checks for missing dependencies and self-loops",
+      "description": "Leverage the populated adjacency list to execute baseline validations. First confirm that every specified dependency exists as an actual parsed node key. Then confirm that no node's dependency list directly references its own node key. Append descriptive failure strings to the `errors` array.",
+      "area": "backend",
+      "priority": "P1",
+      "related_requirements": ["FR-4", "FR-5"],
+      "related_spec_sections": ["responsibilities[2]", "behavior[4]"],
+      "dependencies": ["C-1-TASK-2"],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Missing keys emit a specialized failure log into the response object.",
+        "Self-loops emit a specialized failure log.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-3: integrate missing key and self-dependency assertion logic"
+    },
+    {
+      "id": "C-1-TASK-4",
+      "status": "todo",
+      "title": "Integrate cyclic dependency (DAG) detection algorithm",
+      "description": "Implement a formal topology verification routine (Kahn's algorithm or DFS recursion checks) transversing the entire feature graph to ensure no loops (A->B->A) exist. If a cycle is detected, flag it in the returned string array.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-6", "NFR-1", "NFR-2"],
+      "related_spec_sections": ["responsibilities[2]", "behavior[3]"],
+      "dependencies": ["C-1-TASK-2"],
+      "verification_commands": [
+        "npm run build"
+      ],
+      "done_criteria": [
+        "Kahn's or DFS identifies cycles globally cross-component efficiently.",
+        "Produces reliable string output for any found loops.",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-4: add deep cycle deadlock detection logic via algorithmic traversal"
+    }
+  ]
+}
