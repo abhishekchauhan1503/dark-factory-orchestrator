@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-1-TASK-1",
-      "status": "todo",
+      "status": "done",
       "title": "Implement file discovery mapping tasks-*.json over feature subdirectories",
       "description": "Create the skeleton for `validateFeatureDependencyGraph(docsDir)` within `src/utils/graphValidator.ts`. Implement the logic to recursively locate component subdirectories under `docsDir`, extract any JSON files matching `tasks-*.json`, and read their contents.",
       "area": "backend",
@@ -29,7 +29,7 @@
     },
     {
       "id": "C-1-TASK-2",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Build logical dependency DAG extracting unique node dependencies",
       "description": "Expand `validateFeatureDependencyGraph` to iterate over the ingested JSON files. Extract all tasks and map their relationships to an adjacency list. Ensure keys are strictly concatenated universally using `<ComponentID>-<TaskID>` (e.g. C-1-TASK-2) mapping dependent -> dependencies.",
       "area": "backend",
