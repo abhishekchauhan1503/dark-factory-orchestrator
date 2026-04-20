@@ -28,7 +28,7 @@
     },
     {
       "id": "C-2-TASK-2",
-      "status": "in_progress",
+      "status": "done",
       "title": "Simulate validated workflow graph outputs",
       "description": "In the same MCP test suite, utilize dependency injection mocking out `validateFeatureDependencyGraph` from `utils/graphValidator.ts` forcing explicitly evaluated success and failure output mappings manually. Verify mapping layers within `src/orchestratorMcpServer.ts` cleanly translate those payloads to formatted bullet lists matching native conversational string text responses inside the server runtime.",
       "area": "tests",
