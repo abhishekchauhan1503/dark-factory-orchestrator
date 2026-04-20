@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-1-TASK-1",
-      "status": "todo",
+      "status": "done",
       "title": "Establish test boundaries and assert successful DAG mappings",
       "description": "Construct `src/__tests__/graphValidator.test.ts` importing `validateFeatureDependencyGraph`. Explicitly configure `jest.mock` suppressing native `fs` calls. Provide a strictly valid topology (e.g. `FR-1 depends on FR-2` where both exist uniquely). Assert the execution hook returns `isValid: true` mapping zero errors natively.",
       "area": "tests",
@@ -29,7 +29,7 @@
     },
     {
       "id": "C-1-TASK-2",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Verify missing dependency topology catches",
       "description": "Inject a secondary evaluation block asserting structurally malicious trees. Create mock task structures containing nodes dependent on non-existent references mapped directly against the adjacency list. Verify `validateFeatureDependencyGraph` executes safely returning `isValid: false` populated with a stringized missing reference descriptive error list.",
       "area": "tests",
