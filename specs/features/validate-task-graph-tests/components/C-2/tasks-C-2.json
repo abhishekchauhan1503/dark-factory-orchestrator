@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-2-TASK-1",
-      "status": "in_progress",
+      "status": "done",
       "title": "Validate schema request type handlers restrict invalid payload types",
       "description": "Construct `src/__tests__/orchestratorMcpServer.test.ts`. Initialize a headless mockup of the `OrchestratorMcpServer` testing explicitly how `validate_task_graph` request schema arguments are enforced. Throw missing properties natively against the test instance enforcing graceful internal server recovery mechanisms evaluating internal error format returns directly.",
       "area": "tests",
@@ -28,7 +28,7 @@
     },
     {
       "id": "C-2-TASK-2",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Simulate validated workflow graph outputs",
       "description": "In the same MCP test suite, utilize dependency injection mocking out `validateFeatureDependencyGraph` from `utils/graphValidator.ts` forcing explicitly evaluated success and failure output mappings manually. Verify mapping layers within `src/orchestratorMcpServer.ts` cleanly translate those payloads to formatted bullet lists matching native conversational string text responses inside the server runtime.",
       "area": "tests",
