@@ -53,7 +53,7 @@
     },
     {
       "id": "C-2-TASK-3",
-      "status": "in_progress",
+      "status": "done",
       "title": "Format execution status output strings returned to clients",
       "description": "Translate the struct payload returned from `validateFeatureDependencyGraph` back into valid MCP `[{type: \"text\", text: ...}]` syntax in `src/orchestratorMcpServer.ts`. Convert invalid boolean returns with string array dependencies into numbered bullet lists, and craft a formalized success text when structurally intact.",
       "area": "backend",

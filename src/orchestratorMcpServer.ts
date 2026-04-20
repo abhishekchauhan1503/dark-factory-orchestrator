@@ -336,7 +336,13 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
 
                     try {
                         const validationResult = validateFeatureDependencyGraph(featureDir);
-                        return { content: [{ type: "text", text: JSON.stringify(validationResult) }] };
+                        
+                        if (validationResult.isValid === true) {
+                            return { content: [{ type: "text", text: "Execution graph validation passed. Tasks are clear for processing." }] };
+                        } else {
+                            const errorList = validationResult.errors.map((err, ix) => `${ix + 1}. ${err}`).join('\n');
+                            return { content: [{ type: "text", text: `Graph validation failed with ${validationResult.errors.length} errors:\n${errorList}` }] };
+                        }
                     } catch (error: any) {
                         return { isError: true, content: [{ type: "text", text: `Validation execution failed: ${error.message}` }] };
                     }
