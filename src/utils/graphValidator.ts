@@ -87,7 +87,20 @@ export function validateFeatureDependencyGraph(docsDir: string): ValidationResul
       }
     }
 
-    // TODO: check for self-dependencies, missing dependencies, and cycles using adjacencyList.
+    const allNodeKeys = new Set(Object.keys(adjacencyList));
+
+    for (const [nodeKey, dependencies] of Object.entries(adjacencyList)) {
+      for (const dep of dependencies) {
+        if (!allNodeKeys.has(dep)) {
+          errors.push(`Missing dependency: Node '${nodeKey}' depends on '${dep}' which does not exist.`);
+        }
+        if (nodeKey === dep) {
+          errors.push(`Self-dependency loop: Node '${nodeKey}' depends on itself.`);
+        }
+      }
+    }
+
+    // TODO: check for cycles using adjacencyList.
 
     return {
       isValid: errors.length === 0,
