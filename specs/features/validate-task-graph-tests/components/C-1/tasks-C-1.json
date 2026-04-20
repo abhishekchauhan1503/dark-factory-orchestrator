@@ -29,7 +29,7 @@
     },
     {
       "id": "C-1-TASK-2",
-      "status": "in_progress",
+      "status": "done",
       "title": "Verify missing dependency topology catches",
       "description": "Inject a secondary evaluation block asserting structurally malicious trees. Create mock task structures containing nodes dependent on non-existent references mapped directly against the adjacency list. Verify `validateFeatureDependencyGraph` executes safely returning `isValid: false` populated with a stringized missing reference descriptive error list.",
       "area": "tests",
@@ -53,7 +53,7 @@
     },
     {
       "id": "C-1-TASK-3",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Assert exhaustive circular logic cycle trapping",
       "description": "Formally map deep execution deadlock topologies under a new Jest test block. Specifically link `Task A -> Task B -> Task A` structurally mimicking real world dependency corruption formats. Execute validation hook asserting the DFS loop identifies the infinite depth traversal rapidly, halts node recursion loops securely, and cleanly reports the `A -> B -> A` path directly backwards inside the validation array.",
       "area": "tests",
