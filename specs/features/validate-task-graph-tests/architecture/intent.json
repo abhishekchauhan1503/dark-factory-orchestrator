@@ -1,0 +1,16 @@
+{
+  "problem_id": "validate-task-graph-tests",
+  "weighted_priorities": [
+    {
+      "attribute": "reliability",
+      "weight": 10,
+      "description": "Graph topology issues directly corrupt orchestration workflow routing. Automated testing assertions evaluating recursive depth mapping are unconditionally critical to SDLC preservation."
+    }
+  ],
+  "escalation_triggers": [
+    {
+      "condition": "Test assertions conflict with or expose flaws in existing validated logic requiring foundational structural refactors of C-1 or C-2 engines.",
+      "justification": "Structural backwards compatibility regression limits."
+    }
+  ]
+}

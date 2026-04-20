@@ -1,0 +1,49 @@
+{
+  "workflow": "architecture_outline",
+  "problem_id": "validate-task-graph-tests",
+  "architecture_summary": "Provides deep regression testing coverage over the Dark Factory dependency validation structural logic utilizing Jest. Segregates internal mathematical graph tests from external MCP parsing tests effectively.",
+  "components": [
+    {
+      "id": "C-1",
+      "name": "GraphValidatorEngine_TestSuite",
+      "purpose": "Locally tests the cyclic logic graph validation paths specifically isolating adjacency arrays and circular recursion algorithms directly.",
+      "responsibilities": [
+        "Assert graceful catches against malformed file paths or dead nodes.",
+        "Assert accurate cyclic reporting when explicit graph cycles are parsed directly via physical or mocked `tasks.json` constructs."
+      ],
+      "related_requirements": [
+        "FR-1",
+        "FR-2",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "C-2",
+      "name": "OrchestratorMcpExtension_TestSuite",
+      "purpose": "Vets the CallToolRequest router boundaries mapping the validation execution back successfully through the Model Context Protocol.",
+      "responsibilities": [
+        "Assert correct input type validations gracefully reject explicit missing components natively without crashing Node loop.",
+        "Assert validation strings return as MCP compliant JSON `[{type: 'text', text: '...'}]` objects."
+      ],
+      "related_requirements": [
+        "FR-3",
+        "NFR-1"
+      ]
+    }
+  ],
+  "data_flows": [
+    {
+      "from": "C-1",
+      "to": "GraphValidatorEngine",
+      "description": "Jest tests instantiating synthetic validation calls specifically triggering edge case failures in the graph builder."
+    },
+    {
+      "from": "C-2",
+      "to": "OrchestratorMcpServer",
+      "description": "Simulated MCP request payloads specifically evaluating the custom handler hook's failure tolerance natively."
+    }
+  ],
+  "open_design_questions": [
+    "[DESIGN_DECISION] Should the `C-1` graph tests leverage physically committed 'mock-feature' JSON structures injected into `src/__tests__/fixtures` or employ dynamic module mocking of the `fs` driver over internal variables?"
+  ]
+}

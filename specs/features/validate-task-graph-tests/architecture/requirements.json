@@ -1,0 +1,40 @@
+{
+  "workflow": "requirements",
+  "problem_id": "validate-task-graph-tests",
+  "problem_summary": "Implement a dedicated Jest integration test suite enforcing structural regression safety over the Dark Factory validate-task-graph MCP logic boundaries.",
+  "original_user_prompt": "yes (in response to: If you'd like to backfill unit testing into the repository to formally protect this logic against regressions, we can kick off a new Requirements phase)",
+  "context_notes": "The execution graph logic (validateFeatureDependencyGraph) and the MCP hook mappings (validate_task_graph request handler) were recently constructed without their paired test assertions. Jest is already universally configured locally over the overall orchestrator repository boundaries (via npm test). Tests must adhere to default Jest scaffolding patterns inside src/__tests__.",
+  "functional_requirements": [
+    {
+      "id": "FR-1",
+      "text": "The test harness must natively assess recursive self-dependency failures within mock feature structures.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-2",
+      "text": "The test harness must assert expected behaviors for large deep cyclical graph loops ensuring accurate DAG traversal string reporting.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-3",
+      "text": "The test suite must formally vet the MCP interface payloads ensuring malformed or null values gracefully catch without interrupting parent orchestrator runtime.",
+      "priority": "MUST"
+    }
+  ],
+  "non_functional_requirements": [
+    {
+      "id": "NFR-1",
+      "text": "Tests must natively execute upon the standalone npm test protocol organically without dedicated localized configuration overrides.",
+      "priority": "MUST"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C-1",
+      "text": "Requires dependency upon existing jest configuration parameters."
+    }
+  ],
+  "open_questions": [
+    "[DESIGN_DECISION] Do we prefer entirely mocked file system interactions utilizing generic memory mocking, or should we instantiate physical temporary dummy spec structures utilizing fs strictly for the testing hook validation payload?"
+  ]
+}
