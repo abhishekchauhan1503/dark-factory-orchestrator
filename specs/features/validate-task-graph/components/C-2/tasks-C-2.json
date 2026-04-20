@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-2-TASK-1",
-      "status": "todo",
+      "status": "done",
       "title": "Register validate_task_graph inside ListToolsRequestSchema",
       "description": "Modify `src/orchestratorMcpServer.ts` by appending the schema struct for `validate_task_graph` into the `ListToolsRequestSchema` array. Make sure the properties precisely specify string parameters for `projectRoot` and `featureName` matching the schema defined in the C-2 Spec.",
       "area": "backend",
@@ -29,7 +29,7 @@
     },
     {
       "id": "C-2-TASK-2",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Wire execution callback routing to GraphValidatorEngine",
       "description": "Implement the `validate_task_graph` request target in the `CallToolRequestSchema` switch statement of `src/orchestratorMcpServer.ts`. Assert payload integrity (existence of `projectRoot` and `featureName`), merge valid paths mathematically pointing to the specific validation graph scope, and then wait on the async response from `validateFeatureDependencyGraph(docsDir)`.",
       "area": "backend",

@@ -86,6 +86,24 @@ export class OrchestratorMcpServer {
                             },
                             required: ["projectRoot", "problemId", "componentId", "taskId", "symptom", "hypotheses", "diagnostics", "likelyRootCause", "proposedFix"]
                         }
+                    },
+                    {
+                        name: "validate_task_graph",
+                        description: "Evaluate a full feature directory and synchronously build + test the graph for cycles or missing dependencies.",
+                        inputSchema: {
+                            type: "object",
+                            properties: {
+                                projectRoot: {
+                                    type: "string",
+                                    description: "The absolute path to the root of the target project repository"
+                                },
+                                featureName: {
+                                    type: "string",
+                                    description: "The specific problem_id or feature name"
+                                }
+                            },
+                            required: ["projectRoot", "featureName"]
+                        }
                     }
                 ]
             };
