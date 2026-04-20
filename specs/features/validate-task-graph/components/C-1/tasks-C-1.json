@@ -77,7 +77,7 @@
     },
     {
       "id": "C-1-TASK-4",
-      "status": "in_progress",
+      "status": "done",
       "title": "Integrate cyclic dependency (DAG) detection algorithm",
       "description": "Implement a formal topology verification routine (Kahn's algorithm or DFS recursion checks) transversing the entire feature graph to ensure no loops (A->B->A) exist. If a cycle is detected, flag it in the returned string array.",
       "area": "backend",

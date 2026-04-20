@@ -100,7 +100,38 @@ export function validateFeatureDependencyGraph(docsDir: string): ValidationResul
       }
     }
 
-    // TODO: check for cycles using adjacencyList.
+    const visitState: Record<string, number> = {};
+
+    const detectCycle = (node: string, currentPath: string[]): boolean => {
+      visitState[node] = 1; // visiting
+      
+      const deps = adjacencyList[node] || [];
+      for (const dep of deps) {
+        if (!allNodeKeys.has(dep)) continue; // ignore missing dependencies (handled above)
+        
+        if (visitState[dep] === 1) {
+          const cyclePath = [...currentPath, dep].join(' -> ');
+          errors.push(`Cyclic dependency detected: ${cyclePath}`);
+          return true;
+        }
+        
+        if (visitState[dep] !== 2) {
+          currentPath.push(dep);
+          const hasCycle = detectCycle(dep, currentPath);
+          currentPath.pop();
+          if (hasCycle) return true;
+        }
+      }
+      
+      visitState[node] = 2; // visited
+      return false;
+    };
+
+    for (const node of allNodeKeys) {
+      if (visitState[node] !== 2) {
+        detectCycle(node, [node]);
+      }
+    }
 
     return {
       isValid: errors.length === 0,
