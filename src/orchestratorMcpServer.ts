@@ -4,6 +4,7 @@ import { ListToolsRequestSchema, CallToolRequestSchema, ListPromptsRequestSchema
 import path from "path";
 import fs from "fs";
 import { getExecutionPointer } from "./utils/stateScanner";
+import { validateFeatureDependencyGraph } from "./utils/graphValidator";
 
 export class OrchestratorMcpServer {
     private server: Server;
@@ -318,6 +319,27 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
                     }
 
                     return { content: [{ type: "text", text: "Debug report successfully submitted. CRITICAL: You must now halt execution. Do not attempt to fix the bug yourself. The fix will be reviewed or picked up by an Execute agent." }] };
+                }
+                case "validate_task_graph": {
+                    if (!args.projectRoot || !args.featureName) {
+                        return { isError: true, content: [{ type: "text", text: "Missing required arguments: projectRoot and featureName for validate_task_graph" }] };
+                    }
+
+                    const projectRoot = args.projectRoot as string;
+                    const featureName = args.featureName as string;
+
+                    const featureDir = path.join(projectRoot, 'specs', 'features', featureName);
+
+                    if (!fs.existsSync(featureDir)) {
+                        return { isError: true, content: [{ type: "text", text: `Feature directory not found at ${featureDir}` }] };
+                    }
+
+                    try {
+                        const validationResult = validateFeatureDependencyGraph(featureDir);
+                        return { content: [{ type: "text", text: JSON.stringify(validationResult) }] };
+                    } catch (error: any) {
+                        return { isError: true, content: [{ type: "text", text: `Validation execution failed: ${error.message}` }] };
+                    }
                 }
                 default:
                     throw new Error("Tool not found");

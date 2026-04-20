@@ -29,7 +29,7 @@
     },
     {
       "id": "C-2-TASK-2",
-      "status": "in_progress",
+      "status": "done",
       "title": "Wire execution callback routing to GraphValidatorEngine",
       "description": "Implement the `validate_task_graph` request target in the `CallToolRequestSchema` switch statement of `src/orchestratorMcpServer.ts`. Assert payload integrity (existence of `projectRoot` and `featureName`), merge valid paths mathematically pointing to the specific validation graph scope, and then wait on the async response from `validateFeatureDependencyGraph(docsDir)`.",
       "area": "backend",
@@ -53,7 +53,7 @@
     },
     {
       "id": "C-2-TASK-3",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Format execution status output strings returned to clients",
       "description": "Translate the struct payload returned from `validateFeatureDependencyGraph` back into valid MCP `[{type: \"text\", text: ...}]` syntax in `src/orchestratorMcpServer.ts`. Convert invalid boolean returns with string array dependencies into numbered bullet lists, and craft a formalized success text when structurally intact.",
       "area": "backend",
