@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-2-TASK-1",
-      "status": "todo",
+      "status": "in_progress",
       "title": "Validate schema request type handlers restrict invalid payload types",
       "description": "Construct `src/__tests__/orchestratorMcpServer.test.ts`. Initialize a headless mockup of the `OrchestratorMcpServer` testing explicitly how `validate_task_graph` request schema arguments are enforced. Throw missing properties natively against the test instance enforcing graceful internal server recovery mechanisms evaluating internal error format returns directly.",
       "area": "tests",

@@ -73,4 +73,40 @@ describe('GraphValidatorEngine', () => {
       expect(result.errors[0]).toBe("Missing dependency: Node 'C-1-TASK-1' depends on 'C-1-NON_EXISTENT_TASK' which does not exist.");
     });
   });
+
+  describe('C-1-TASK-3: Assert exhaustive circular logic cycle trapping', () => {
+    it('should halt DFS recursion securely and report circular structural paths natively', () => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readdirSync as jest.Mock).mockReturnValue(['tasks-C-1.json']);
+      (fs.statSync as jest.Mock).mockReturnValue({ isDirectory: () => false });
+
+      // Simulate a cycle tree: Task A -> Task B -> Task A
+      const mockFileContent = JSON.stringify({
+        component_id: 'C-1',
+        tasks: [
+          {
+            id: 'C-1-TASK-A',
+            status: 'todo',
+            title: 'Task A',
+            dependencies: ['C-1-TASK-B']
+          },
+          {
+            id: 'C-1-TASK-B',
+            status: 'todo',
+            title: 'Task B',
+            dependencies: ['C-1-TASK-A']
+          }
+        ]
+      });
+
+      (fs.readFileSync as jest.Mock).mockReturnValue(mockFileContent);
+
+      const result = validateFeatureDependencyGraph('/mock/workspace/feature/components');
+      
+      expect(result.isValid).toBe(false);
+      // Because we visit both A and B in an undirected cyclic way, it might report multiple cycle paths (A->B->A and B->A->B depending on object root map).
+      expect(result.errors.length).toBeGreaterThanOrEqual(1);
+      expect(result.errors.some(err => err.includes('Cyclic dependency detected: C-1-TASK-A -> C-1-TASK-B -> C-1-TASK-A') || err.includes('Cyclic dependency detected: C-1-TASK-B -> C-1-TASK-A -> C-1-TASK-B'))).toBe(true);
+    });
+  });
 });
