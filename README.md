@@ -1,6 +1,6 @@
 # dark-factory-orchestrator
 
-AI coding agents write code fast. Without governance, they also break things fast — scope creep, skipped validation, no traceability, no handoff protocol. `dark-factory-orchestrator` enforces a spec-driven workflow that keeps agents focused, bounded, and traceable from requirements through to verified implementation. It does this as an MCP server: three tools, one prompt, zero assumptions about which agent is on the other end.
+AI coding agents write code fast. Without governance, they also break things fast — scope creep, skipped validation, no traceability, no handoff protocol. `dark-factory-orchestrator` enforces a spec-driven workflow that keeps agents focused, bounded, and traceable from requirements through to verified implementation. It does this as an MCP server: four tools, one prompt, zero assumptions about which agent is on the other end.
 
 ---
 
@@ -91,6 +91,7 @@ The orchestrator inspects the filesystem, determines the current phase, and retu
 >   }
 > }
 > ```
+
 ---
 
 ## Tools
@@ -115,6 +116,8 @@ It returns a prompt containing the phase-specific rulebook from `workflows/` plu
 
 Returns the single highest-priority open task across all components for a given feature. Priority order is `blocked` > `in_progress` > `todo`. Returns `{ filePath, componentId, task }` — the full task JSON plus the path to the file that contains it, so the agent can update status without scanning.
 
+Tasks are sorted numerically by component (C-2 before C-10). Before surfacing a `todo` or `in_progress` task, the tool checks that every entry in its `cross_component_dependencies` array has `status: done`. Tasks whose cross-component dependencies are not yet satisfied are skipped and the next eligible task is returned instead. `blocked` tasks are always surfaced unconditionally — they require debug attention regardless of dependency state.
+
 Use this inside an execute session after `advance_factory` has already told you which phase you're in. Agents should not call this directly to decide what phase to run; that's `advance_factory`'s job.
 
 **Parameters:** `projectRoot` (required), `featureName` (required)
@@ -126,6 +129,19 @@ Accepts a structured debug report and transitions a blocked task from `blocked` 
 This enforces the circuit breaker invariant: a debug agent diagnoses, an execute agent fixes. Mixing the two in one session is how you get speculative refactors that break unrelated behavior.
 
 **Parameters:** `projectRoot`, `problemId`, `componentId`, `taskId`, `symptom`, `hypotheses[]`, `diagnostics[]`, `likelyRootCause`, `proposedFix` — all required.
+
+### `validate_task_graph`
+
+Statically validates the entire dependency graph for a feature before execution begins. Reads every `tasks-<C-ID>.json` under the feature directory and checks:
+
+- **Missing intra-component references** — a task's `dependencies` array names a task ID that does not exist in the same component.
+- **Self-dependency loops** — a task lists itself as a dependency.
+- **Cycles** — depth-first search across all intra-component edges detects circular dependency chains.
+- **Missing cross-component references** — a task's `cross_component_dependencies` array references a component ID or task ID that does not exist anywhere in the feature.
+
+Returns `"Execution graph validation passed."` on success, or a numbered list of errors. Run this after the Spec-to-Tasks phase and before starting execution to catch broken dependency wiring early. Invalid references caught here will cause `get_next_task` to silently skip tasks at runtime, so it is strongly recommended to validate before any execute session.
+
+**Parameters:** `projectRoot` (required), `featureName` (required)
 
 ---
 
@@ -177,6 +193,7 @@ The rulebook for each phase lives in `workflows/` inside the package and is bund
 │   │  advance_factory                 │               │
 │   │  get_next_task                   │  MCP / stdio  │
 │   │  submit_debug_report             │               │
+│   │  validate_task_graph             │               │
 │   └──────────────┬───────────────────┘               │
 │                  │                                   │
 │          reads/writes                                │
@@ -241,6 +258,19 @@ Your target project must follow this layout for the orchestrator to read state c
 
 The orchestrator also supports a flat structure (all files directly under `specs/features/<featureName>/`) for backwards compatibility with older tooling.
 
+### Task schema
+
+Each `tasks-<C-ID>.json` contains a `tasks` array. The fields the orchestrator reads at runtime:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Task identifier, e.g. `TASK-1`. Must be unique within the component. |
+| `status` | `todo` \| `in_progress` \| `done` \| `blocked` \| `ready_for_fix` | Execution state. The orchestrator selects the next task based on this field. |
+| `dependencies` | `string[]` | IDs of tasks **within the same component** that must be `done` before this task is started. Used by `validate_task_graph` for cycle and reference checks. |
+| `cross_component_dependencies` | `{ component: string; task_id: string }[]` | Tasks in **other components** that must be `done` before this task is eligible. `get_next_task` enforces this as a hard gate — a task is skipped until all cross-component dependencies are satisfied. `validate_task_graph` checks that every referenced component and task ID exists. |
+
+All other fields (`title`, `description`, `area`, `priority`, `verification_commands`, `done_criteria`, etc.) are passed through to the agent as-is and are not interpreted by the orchestrator.
+
 ---
 
 ## Programmatic Usage
@@ -264,7 +294,14 @@ if (pointer) {
 
 ## Contributing
 
-Pull requests are welcome. The codebase is small by design — the orchestrator is a state reader and prompt assembler, not an execution engine. If you're adding a new workflow phase, add the rulebook to `workflows/`, add the phase to the cascade in `src/orchestratorMcpServer.ts`, and add a test to `src/__tests__/`. If you're integrating a new agent platform, update the compatibility table and include a config snippet. Open an issue first for anything that touches the artifact schema or the phase ordering.
+Pull requests are welcome. The codebase is small by design — the orchestrator is a state reader and prompt assembler, not an execution engine.
+
+- **New workflow phase:** add the rulebook to `workflows/`, add the phase to the cascade in `src/orchestratorMcpServer.ts`, and add tests to `src/__tests__/`.
+- **New task graph validation rule:** add it to `src/utils/graphValidator.ts` and cover it in `src/__tests__/graphValidator.test.ts`.
+- **New task selection behaviour:** modify `src/utils/stateScanner.ts` and cover it in `src/__tests__/stateScanner.test.ts`.
+- **New agent platform:** update the compatibility table and include a config snippet.
+
+Open an issue first for anything that touches the artifact schema or the phase ordering.
 
 ---
 
