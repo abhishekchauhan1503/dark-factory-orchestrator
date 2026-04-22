@@ -67,6 +67,99 @@ describe('OrchestratorMcpExtension_TestSuite', () => {
         });
     });
 
+    describe('C-2-TASK-1/2/3: get_progress_report tool', () => {
+        let aggregateTasksMock: jest.SpyInstance;
+
+        beforeEach(() => {
+            jest.clearAllMocks();
+            const aggregatorModule = require('../utils/taskAggregator');
+            aggregateTasksMock = jest.spyOn(aggregatorModule, 'aggregateTasks');
+        });
+
+        afterEach(() => {
+            aggregateTasksMock.mockRestore();
+        });
+
+        function getHandler() {
+            new OrchestratorMcpServer();
+            const results = (Server as jest.Mock).mock.results;
+            const serverInstance = results[results.length - 1]!.value;
+            const callToolCall = serverInstance.setRequestHandler.mock.calls
+                .find((call: any[]) => call[0] === CallToolRequestSchema);
+            return callToolCall[1] as Function;
+        }
+
+        it('returns error when projectRoot is missing', async () => {
+            const handler = getHandler();
+            const res = await handler({ params: { name: 'get_progress_report', arguments: { featureName: 'my-feature' } } }, {} as any);
+            expect(res.isError).toBe(true);
+            expect(res.content[0].text).toContain('projectRoot is required');
+        });
+
+        it('returns error when featureName is missing', async () => {
+            const handler = getHandler();
+            const res = await handler({ params: { name: 'get_progress_report', arguments: { projectRoot: '/root' } } }, {} as any);
+            expect(res.isError).toBe(true);
+            expect(res.content[0].text).toContain('featureName is required');
+        });
+
+        it('returns error when featureName contains path traversal sequences', async () => {
+            const handler = getHandler();
+            const res = await handler({ params: { name: 'get_progress_report', arguments: { projectRoot: '/root', featureName: '../etc/passwd' } } }, {} as any);
+            expect(res.isError).toBe(true);
+            expect(res.content[0].text).toContain('path traversal');
+        });
+
+        it('returns structured progress report on success', async () => {
+            aggregateTasksMock.mockResolvedValue({
+                featureName: 'my-feature',
+                components: [{ componentId: 'C-1', counts: { total: 2, done: 2, in_progress: 0, todo: 0, blocked: 0 } }],
+                totals: { total: 2, done: 2, in_progress: 0, todo: 0, blocked: 0 },
+                completionPct: 100.0,
+                summary: '2/2 tasks done (100.0%) — 0 blocked, 0 in progress',
+                warnings: []
+            });
+
+            const handler = getHandler();
+            const res = await handler({ params: { name: 'get_progress_report', arguments: { projectRoot: '/root', featureName: 'my-feature' } } }, {} as any);
+
+            expect(res.isError).toBeUndefined();
+            expect(res.content[0].text).toBe('2/2 tasks done (100.0%) — 0 blocked, 0 in progress');
+            expect(res.structuredContent.featureName).toBe('my-feature');
+            expect(res.structuredContent.completionPct).toBe(100.0);
+            expect(res.structuredContent.warnings).toHaveLength(0);
+        });
+
+        it('appends warning note to text when warnings are present', async () => {
+            aggregateTasksMock.mockResolvedValue({
+                featureName: 'my-feature',
+                components: [],
+                totals: { total: 0, done: 0, in_progress: 0, todo: 0, blocked: 0 },
+                completionPct: 0.0,
+                summary: '0/0 tasks done (0.0%) — 0 blocked, 0 in progress',
+                warnings: ['C-1: invalid JSON in task file', 'C-2: task file not found or unreadable']
+            });
+
+            const handler = getHandler();
+            const res = await handler({ params: { name: 'get_progress_report', arguments: { projectRoot: '/root', featureName: 'my-feature' } } }, {} as any);
+
+            expect(res.content[0].text).toContain('2 warnings');
+            expect(res.content[0].text).toContain('structuredContent.warnings');
+            expect(res.structuredContent.warnings).toHaveLength(2);
+        });
+
+        it('returns error response when aggregateTasks throws', async () => {
+            aggregateTasksMock.mockRejectedValue(new Error('disk read failure'));
+
+            const handler = getHandler();
+            const res = await handler({ params: { name: 'get_progress_report', arguments: { projectRoot: '/root', featureName: 'my-feature' } } }, {} as any);
+
+            expect(res.isError).toBe(true);
+            expect(res.content[0].text).toContain('Internal error during aggregation');
+            expect(res.content[0].text).toContain('disk read failure');
+        });
+    });
+
     describe('C-2-TASK-2: Simulate validated workflow graph outputs', () => {
         let validateFeatureDependencyGraphMock: jest.SpyInstance;
 

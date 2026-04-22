@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-2-TASK-1",
-      "status": "todo",
+      "status": "done",
       "blocker_reason": "",
       "title": "Register get_progress_report tool with the MCP server",
       "description": "Add the 'get_progress_report' tool to the MCP server's tool registration list alongside the existing tools (advance_factory, get_next_task, submit_debug_report, validate_task_graph). Define the tool's name, description, and input JSON schema (projectRoot: string, featureName: string, both required). The handler body may delegate to TASK-2 once that is merged; this task establishes the registration entry point only. No logic beyond schema declaration belongs here.",
@@ -33,7 +33,7 @@
     },
     {
       "id": "C-2-TASK-2",
-      "status": "todo",
+      "status": "done",
       "blocker_reason": "",
       "title": "Implement input validation and path traversal guard",
       "description": "Inside the get_progress_report tool handler, validate both input parameters before any delegation to C-1. If projectRoot is missing or empty, return a ToolErrorResponse with the text 'projectRoot is required and must be a non-empty string'. If featureName is missing or empty, return a ToolErrorResponse with 'featureName is required and must be a non-empty string'. If featureName contains path traversal sequences (e.g. '../' or '..\\'), return a ToolErrorResponse with 'featureName must not contain path traversal sequences'. All three checks must complete before aggregateTasks is called.",
@@ -62,7 +62,7 @@
     },
     {
       "id": "C-2-TASK-3",
-      "status": "todo",
+      "status": "done",
       "blocker_reason": "",
       "title": "Implement delegation to Task Aggregator and format ToolResponse",
       "description": "After validation passes, call aggregateTasks({ projectRoot, featureName }) from C-1. Wrap the result in a ToolResponse: set content[0].text to AggregateResult.summary (append ' (<N> warnings — check structuredContent.warnings)' if warnings.length > 0); set structuredContent to the full AggregateResult object. If aggregateTasks throws, catch the exception and return a ToolErrorResponse with text 'Internal error during aggregation: <error.message>'. An all-zero result from C-1 (feature with no components) must be returned as a normal ToolResponse, not an error.",
@@ -92,7 +92,7 @@
     },
     {
       "id": "C-2-TASK-4",
-      "status": "todo",
+      "status": "in_progress",
       "blocker_reason": "",
       "title": "Document get_progress_report in README.md",
       "description": "Add a `get_progress_report` entry to the Tools section of README.md, following the same format as the existing `advance_factory`, `get_next_task`, and `submit_debug_report` entries. The entry must describe what the tool does, when to call it, the response shape (summary string + structuredContent fields), and both required parameters. Also update the Architecture diagram to include get_progress_report in the control-plane tool list. The README is the primary documentation surface for this open source project and must stay in sync with every new tool shipped.",

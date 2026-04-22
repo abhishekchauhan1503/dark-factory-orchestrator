@@ -5,6 +5,7 @@ import path from "path";
 import fs from "fs";
 import { getExecutionPointer } from "./utils/stateScanner";
 import { validateFeatureDependencyGraph } from "./utils/graphValidator";
+import { aggregateTasks } from "./utils/taskAggregator";
 
 export class OrchestratorMcpServer {
     private server: Server;
@@ -91,6 +92,24 @@ export class OrchestratorMcpServer {
                     {
                         name: "validate_task_graph",
                         description: "Evaluate a full feature directory and synchronously build + test the graph for cycles or missing dependencies.",
+                        inputSchema: {
+                            type: "object",
+                            properties: {
+                                projectRoot: {
+                                    type: "string",
+                                    description: "The absolute path to the root of the target project repository"
+                                },
+                                featureName: {
+                                    type: "string",
+                                    description: "The specific problem_id or feature name"
+                                }
+                            },
+                            required: ["projectRoot", "featureName"]
+                        }
+                    },
+                    {
+                        name: "get_progress_report",
+                        description: "Returns an aggregated progress report for a given feature: total task count, per-status counts (done/in_progress/todo/blocked), per-component breakdown, and overall completion percentage. Call this to check how far implementation has progressed without manually reading task files.",
                         inputSchema: {
                             type: "object",
                             properties: {
@@ -345,6 +364,33 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
                         }
                     } catch (error: any) {
                         return { isError: true, content: [{ type: "text", text: `Validation execution failed: ${error.message}` }] };
+                    }
+                }
+                case "get_progress_report": {
+                    const projectRoot = args.projectRoot as string | undefined;
+                    const featureName = args.featureName as string | undefined;
+
+                    if (!projectRoot || projectRoot.trim() === '') {
+                        return { isError: true, content: [{ type: "text", text: "projectRoot is required and must be a non-empty string" }] };
+                    }
+                    if (!featureName || featureName.trim() === '') {
+                        return { isError: true, content: [{ type: "text", text: "featureName is required and must be a non-empty string" }] };
+                    }
+                    if (featureName.includes('../') || featureName.includes('..\\')) {
+                        return { isError: true, content: [{ type: "text", text: "featureName must not contain path traversal sequences" }] };
+                    }
+
+                    try {
+                        const result = await aggregateTasks({ projectRoot, featureName });
+                        const warningNote = result.warnings.length > 0
+                            ? ` (${result.warnings.length} warning${result.warnings.length > 1 ? 's' : ''} — check structuredContent.warnings)`
+                            : '';
+                        return {
+                            content: [{ type: "text", text: result.summary + warningNote }],
+                            structuredContent: result
+                        };
+                    } catch (error: any) {
+                        return { isError: true, content: [{ type: "text", text: `Internal error during aggregation: ${error.message}` }] };
                     }
                 }
                 default:
