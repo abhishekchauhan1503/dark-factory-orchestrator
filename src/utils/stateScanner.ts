@@ -55,6 +55,39 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
         return a.localeCompare(b);
     });
 
+    // Load all task files upfront so cross-component dependencies can be resolved
+    interface ParsedFile { filePath: string; parsed: any; }
+    const parsedFiles: ParsedFile[] = [];
+    const allTasksByComponent = new Map<string, SpecTask[]>();
+
+    for (const filePath of specFiles) {
+        try {
+            const data = await fs.readFile(filePath, 'utf-8');
+            const parsed = JSON.parse(data);
+            if (!parsed.tasks || !Array.isArray(parsed.tasks)) continue;
+            parsedFiles.push({ filePath, parsed });
+            if (parsed.component_id) {
+                allTasksByComponent.set(parsed.component_id, parsed.tasks);
+            }
+        } catch (e) {
+            // Ignore parse errors or read errors for individual files
+        }
+    }
+
+    // Returns true only when every cross_component_dependency has status 'done'.
+    // Missing component or task references are treated as not-satisfied so the
+    // candidate task is never surfaced before its dependencies exist.
+    const crossDepsSatisfied = (task: SpecTask): boolean => {
+        const deps: Array<{ component: string; task_id: string }> = task.cross_component_dependencies || [];
+        for (const dep of deps) {
+            const compTasks = allTasksByComponent.get(dep.component);
+            if (!compTasks) return false;
+            const depTask = compTasks.find(t => t.id === dep.task_id);
+            if (!depTask || depTask.status !== 'done') return false;
+        }
+        return true;
+    };
+
     let firstBlocked: SpecTask | null = null;
     let firstBlockedFile = '';
     let firstBlockedComponent = '';
@@ -67,33 +100,28 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
     let firstTodoFile = '';
     let firstTodoComponent = '';
 
-    for (const filePath of specFiles) {
-        try {
-            const data = await fs.readFile(filePath, 'utf-8');
-            const parsed = JSON.parse(data);
-            if (!parsed.tasks || !Array.isArray(parsed.tasks)) continue;
-
-            for (const task of parsed.tasks) {
-                if (task.status === 'blocked' && !firstBlocked) {
-                    firstBlocked = task;
-                    firstBlockedFile = filePath;
-                    firstBlockedComponent = parsed.component_id || '';
-                }
-
-                if (task.status === 'in_progress' && !firstInProgress) {
-                    firstInProgress = task;
-                    firstInProgressFile = filePath;
-                    firstInProgressComponent = parsed.component_id || '';
-                }
-
-                if (task.status === 'todo' && !firstTodo) {
-                    firstTodo = task;
-                    firstTodoFile = filePath;
-                    firstTodoComponent = parsed.component_id || '';
-                }
+    for (const { filePath, parsed } of parsedFiles) {
+        for (const task of parsed.tasks) {
+            // Blocked tasks are surfaced regardless — they are already flagged
+            // and need human/debug attention, not execution gating.
+            if (task.status === 'blocked' && !firstBlocked) {
+                firstBlocked = task;
+                firstBlockedFile = filePath;
+                firstBlockedComponent = parsed.component_id || '';
             }
-        } catch (e) {
-            // Ignore parse errors or read errors for individual files
+
+            // For executable statuses, enforce cross-component dependency gate
+            if (task.status === 'in_progress' && !firstInProgress && crossDepsSatisfied(task)) {
+                firstInProgress = task;
+                firstInProgressFile = filePath;
+                firstInProgressComponent = parsed.component_id || '';
+            }
+
+            if (task.status === 'todo' && !firstTodo && crossDepsSatisfied(task)) {
+                firstTodo = task;
+                firstTodoFile = filePath;
+                firstTodoComponent = parsed.component_id || '';
+            }
         }
     }
 

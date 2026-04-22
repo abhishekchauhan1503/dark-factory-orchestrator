@@ -100,6 +100,26 @@ export function validateFeatureDependencyGraph(docsDir: string): ValidationResul
       }
     }
 
+    // Validate cross_component_dependencies — referenced components and task IDs must exist
+    for (const file of parsedFiles) {
+      if (!file.component_id || !Array.isArray(file.tasks)) continue;
+      for (const task of file.tasks) {
+        if (!task || !task.id) continue;
+        const crossDeps: Array<{ component: string; task_id: string }> = task.cross_component_dependencies || [];
+        for (const dep of crossDeps) {
+          const depFile = parsedFiles.find(f => f.component_id === dep.component);
+          if (!depFile) {
+            errors.push(`Cross-component dependency error: '${file.component_id}.${task.id}' references component '${dep.component}' which does not exist.`);
+            continue;
+          }
+          const depTask = depFile.tasks.find((t: TaskObject) => t.id === dep.task_id);
+          if (!depTask) {
+            errors.push(`Cross-component dependency error: '${file.component_id}.${task.id}' references '${dep.component}.${dep.task_id}' which does not exist.`);
+          }
+        }
+      }
+    }
+
     const visitState: Record<string, number> = {};
 
     const detectCycle = (node: string, currentPath: string[]): boolean => {

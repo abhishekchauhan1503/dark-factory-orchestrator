@@ -86,6 +86,95 @@ describe('stateScanner', () => {
         expect(result?.task.id).toBe('T2');
     });
 
+    it('should skip a todo task whose cross_component_dependencies are not done', async () => {
+        const componentsPath = path.join(mockDir, 'components');
+
+        (fs.readdir as jest.Mock).mockImplementation((dirPath: string, options?: any) => {
+            if (dirPath === componentsPath && options?.withFileTypes) {
+                return Promise.resolve([
+                    { name: 'C-3', isDirectory: () => true },
+                    { name: 'C-9', isDirectory: () => true },
+                ]);
+            }
+            if (dirPath === path.join(componentsPath, 'C-3')) return Promise.resolve(['tasks-C-3.json']);
+            if (dirPath === path.join(componentsPath, 'C-9')) return Promise.resolve(['tasks-C-9.json']);
+            return Promise.resolve([]);
+        });
+
+        // C-3: TASK-A done, TASK-B todo but cross-dep on C-9/TASK-X (not done), TASK-C todo with no cross-deps
+        const c3Data = JSON.stringify({
+            component_id: 'C-3',
+            tasks: [
+                { id: 'TASK-A', status: 'done', title: 'done task', description: '' },
+                { id: 'TASK-B', status: 'todo', title: 'blocked by cross dep', description: '',
+                  dependencies: ['TASK-A'],
+                  cross_component_dependencies: [{ component: 'C-9', task_id: 'TASK-X' }] },
+                { id: 'TASK-C', status: 'todo', title: 'no cross deps', description: '' },
+            ]
+        });
+        // C-9: TASK-X is still todo (not done)
+        const c9Data = JSON.stringify({
+            component_id: 'C-9',
+            tasks: [
+                { id: 'TASK-X', status: 'todo', title: 'C-9 task', description: '' },
+            ]
+        });
+
+        (fs.readFile as jest.Mock).mockImplementation((filePath: string) => {
+            if (filePath.endsWith('C-3/tasks-C-3.json')) return Promise.resolve(c3Data);
+            if (filePath.endsWith('C-9/tasks-C-9.json')) return Promise.resolve(c9Data);
+            return Promise.reject(new Error('File not found'));
+        });
+
+        const result = await getExecutionPointer(mockDir);
+        expect(result).not.toBeNull();
+        // TASK-B must be skipped; TASK-C has no cross-component deps and should be returned
+        expect(result?.componentId).toBe('C-3');
+        expect(result?.task.id).toBe('TASK-C');
+    });
+
+    it('should return a todo task once all its cross_component_dependencies are done', async () => {
+        const componentsPath = path.join(mockDir, 'components');
+
+        (fs.readdir as jest.Mock).mockImplementation((dirPath: string, options?: any) => {
+            if (dirPath === componentsPath && options?.withFileTypes) {
+                return Promise.resolve([
+                    { name: 'C-3', isDirectory: () => true },
+                    { name: 'C-9', isDirectory: () => true },
+                ]);
+            }
+            if (dirPath === path.join(componentsPath, 'C-3')) return Promise.resolve(['tasks-C-3.json']);
+            if (dirPath === path.join(componentsPath, 'C-9')) return Promise.resolve(['tasks-C-9.json']);
+            return Promise.resolve([]);
+        });
+
+        const c3Data = JSON.stringify({
+            component_id: 'C-3',
+            tasks: [
+                { id: 'TASK-B', status: 'todo', title: 'dep satisfied', description: '',
+                  cross_component_dependencies: [{ component: 'C-9', task_id: 'TASK-X' }] },
+            ]
+        });
+        // C-9 TASK-X is now done
+        const c9Data = JSON.stringify({
+            component_id: 'C-9',
+            tasks: [
+                { id: 'TASK-X', status: 'done', title: 'C-9 task done', description: '' },
+            ]
+        });
+
+        (fs.readFile as jest.Mock).mockImplementation((filePath: string) => {
+            if (filePath.endsWith('C-3/tasks-C-3.json')) return Promise.resolve(c3Data);
+            if (filePath.endsWith('C-9/tasks-C-9.json')) return Promise.resolve(c9Data);
+            return Promise.reject(new Error('File not found'));
+        });
+
+        const result = await getExecutionPointer(mockDir);
+        expect(result).not.toBeNull();
+        expect(result?.componentId).toBe('C-3');
+        expect(result?.task.id).toBe('TASK-B');
+    });
+
     it('should order C-2 before C-10 (numeric, not lexicographic)', async () => {
         const componentsPath = path.join(mockDir, 'components');
 
