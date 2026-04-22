@@ -5,7 +5,7 @@
   "tasks": [
     {
       "id": "C-1-TASK-1",
-      "status": "todo",
+      "status": "done",
       "blocker_reason": "",
       "title": "Implement task file discovery and path resolution",
       "description": "Create the aggregateTasks function skeleton and implement the first phase: resolving the components directory path from projectRoot and featureName, checking whether the directory exists, reading its subdirectory entries (component IDs), and sorting them lexicographically. Return an all-zero AggregateResult with a warning when the components directory is missing. This task establishes the module file and the core input-to-path resolution contract.",
@@ -32,7 +32,7 @@
     },
     {
       "id": "C-1-TASK-2",
-      "status": "todo",
+      "status": "in_progress",
       "blocker_reason": "",
       "title": "Implement per-component task file parsing with error handling",
       "description": "For each discovered component subdirectory, construct the tasks-<C-ID>.json file path, attempt to read and JSON-parse it, and gracefully handle failures. On any read error or invalid JSON, append a structured warning string (e.g. '<C-ID>: invalid JSON in task file') and skip the component without throwing. Verify that the parsed object contains a 'tasks' Array field; if not, append a warning and skip. This task adds the file I/O and parse-error-handling layer on top of TASK-1.",
