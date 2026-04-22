@@ -355,12 +355,19 @@ CRITICAL SYSTEM RULE: When running Maven, NPM, or any package manager, you MUST 
 
                     try {
                         const validationResult = validateFeatureDependencyGraph(featureDir);
-                        
+                        const warningBlock = validationResult.warnings.length > 0
+                            ? `\n\nState-drift warnings (${validationResult.warnings.length}):\n` +
+                              validationResult.warnings.map((w, ix) => `${ix + 1}. ${w}`).join('\n')
+                            : '';
+
                         if (validationResult.isValid === true) {
-                            return { content: [{ type: "text", text: "Execution graph validation passed. Tasks are clear for processing." }] };
+                            const headline = validationResult.warnings.length > 0
+                                ? `Execution graph is structurally valid but state drift was detected.${warningBlock}`
+                                : 'Execution graph validation passed. Tasks are clear for processing.';
+                            return { content: [{ type: "text", text: headline }] };
                         } else {
                             const errorList = validationResult.errors.map((err, ix) => `${ix + 1}. ${err}`).join('\n');
-                            return { content: [{ type: "text", text: `Graph validation failed with ${validationResult.errors.length} errors:\n${errorList}` }] };
+                            return { content: [{ type: "text", text: `Graph validation failed with ${validationResult.errors.length} errors:\n${errorList}${warningBlock}` }] };
                         }
                     } catch (error: any) {
                         return { isError: true, content: [{ type: "text", text: `Validation execution failed: ${error.message}` }] };

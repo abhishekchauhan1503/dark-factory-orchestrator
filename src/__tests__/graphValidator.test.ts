@@ -182,6 +182,106 @@ describe('GraphValidatorEngine', () => {
     });
   });
 
+  describe('runtime-state drift warnings', () => {
+    it('flags multiple in_progress tasks across components', () => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readdirSync as jest.Mock).mockReturnValue(['tasks-C-1.json', 'tasks-C-2.json']);
+      (fs.statSync as jest.Mock).mockReturnValue({ isDirectory: () => false });
+
+      const c1 = JSON.stringify({
+        component_id: 'C-1',
+        tasks: [{ id: 'TASK-A', status: 'in_progress', title: 'a', dependencies: [] }],
+      });
+      const c2 = JSON.stringify({
+        component_id: 'C-2',
+        tasks: [{ id: 'TASK-B', status: 'in_progress', title: 'b', dependencies: [] }],
+      });
+
+      (fs.readFileSync as jest.Mock).mockImplementation((filePath: string) => {
+        if (filePath.endsWith('tasks-C-1.json')) return c1;
+        if (filePath.endsWith('tasks-C-2.json')) return c2;
+        throw new Error('Unknown file');
+      });
+
+      const result = validateFeatureDependencyGraph('/mock/workspace/feature');
+      expect(result.isValid).toBe(true);
+      expect(result.warnings.some(w => w.includes('Multiple in_progress tasks') && w.includes('C-1/TASK-A') && w.includes('C-2/TASK-B'))).toBe(true);
+    });
+
+    it('flags an in_progress task whose intra-component dependency is not done', () => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readdirSync as jest.Mock).mockReturnValue(['tasks-C-1.json']);
+      (fs.statSync as jest.Mock).mockReturnValue({ isDirectory: () => false });
+
+      const c1 = JSON.stringify({
+        component_id: 'C-1',
+        tasks: [
+          { id: 'TASK-A', status: 'todo', title: 'prereq', dependencies: [] },
+          { id: 'TASK-B', status: 'in_progress', title: 'stuck', dependencies: ['TASK-A'] },
+        ],
+      });
+
+      (fs.readFileSync as jest.Mock).mockReturnValue(c1);
+
+      const result = validateFeatureDependencyGraph('/mock/workspace/feature');
+      expect(result.isValid).toBe(true);
+      expect(result.warnings.some(w => w.includes('C-1/TASK-B') && w.includes('intra-component') && w.includes('C-1/TASK-A'))).toBe(true);
+    });
+
+    it('flags an in_progress task whose cross-component dependency is not done', () => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readdirSync as jest.Mock).mockReturnValue(['tasks-C-1.json', 'tasks-C-9.json']);
+      (fs.statSync as jest.Mock).mockReturnValue({ isDirectory: () => false });
+
+      const c1 = JSON.stringify({
+        component_id: 'C-1',
+        tasks: [
+          {
+            id: 'TASK-A',
+            status: 'in_progress',
+            title: 'stuck on cross',
+            dependencies: [],
+            cross_component_dependencies: [{ component: 'C-9', task_id: 'TASK-X' }],
+          },
+        ],
+      });
+      const c9 = JSON.stringify({
+        component_id: 'C-9',
+        tasks: [{ id: 'TASK-X', status: 'todo', title: 'prereq', dependencies: [] }],
+      });
+
+      (fs.readFileSync as jest.Mock).mockImplementation((filePath: string) => {
+        if (filePath.endsWith('tasks-C-1.json')) return c1;
+        if (filePath.endsWith('tasks-C-9.json')) return c9;
+        throw new Error('Unknown file');
+      });
+
+      const result = validateFeatureDependencyGraph('/mock/workspace/feature');
+      expect(result.isValid).toBe(true);
+      expect(result.warnings.some(w => w.includes('C-1/TASK-A') && w.includes('cross-component') && w.includes('C-9/TASK-X'))).toBe(true);
+    });
+
+    it('does not flag a legitimately in_progress task whose deps are all done', () => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readdirSync as jest.Mock).mockReturnValue(['tasks-C-1.json']);
+      (fs.statSync as jest.Mock).mockReturnValue({ isDirectory: () => false });
+
+      const c1 = JSON.stringify({
+        component_id: 'C-1',
+        tasks: [
+          { id: 'TASK-A', status: 'done', title: 'prereq', dependencies: [] },
+          { id: 'TASK-B', status: 'in_progress', title: 'runnable', dependencies: ['TASK-A'] },
+        ],
+      });
+
+      (fs.readFileSync as jest.Mock).mockReturnValue(c1);
+
+      const result = validateFeatureDependencyGraph('/mock/workspace/feature');
+      expect(result.isValid).toBe(true);
+      expect(result.warnings).toHaveLength(0);
+    });
+  });
+
   describe('C-1-TASK-3: Assert exhaustive circular logic cycle trapping', () => {
     it('should halt DFS recursion securely and report circular structural paths natively', () => {
       (fs.existsSync as jest.Mock).mockReturnValue(true);

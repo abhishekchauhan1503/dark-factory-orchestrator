@@ -185,7 +185,7 @@ describe('OrchestratorMcpExtension_TestSuite', () => {
             const handler = callToolCall[1];
 
             // 1. Test success mapping
-            validateFeatureDependencyGraphMock.mockReturnValue({ isValid: true, errors: [] });
+            validateFeatureDependencyGraphMock.mockReturnValue({ isValid: true, errors: [], warnings: [] });
             const successRequest = {
                 params: {
                     name: 'validate_task_graph',
@@ -198,7 +198,8 @@ describe('OrchestratorMcpExtension_TestSuite', () => {
             // 2. Test failure formatting mapping
             validateFeatureDependencyGraphMock.mockReturnValue({
                 isValid: false,
-                errors: ['Deadlock loop detected', 'Missing feature ABC']
+                errors: ['Deadlock loop detected', 'Missing feature ABC'],
+                warnings: [],
             });
             const failRequest = {
                 params: {
