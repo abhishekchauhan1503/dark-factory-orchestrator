@@ -143,6 +143,25 @@ Returns `"Execution graph validation passed."` on success, or a numbered list of
 
 **Parameters:** `projectRoot` (required), `featureName` (required)
 
+### `get_progress_report`
+
+Returns an aggregated progress report for a given feature without requiring you to manually read any task files. Scans all `tasks-<C-ID>.json` files under the feature's `components/` directory and aggregates task statuses into a structured report.
+
+Use this to check implementation health at a glance — during a session to decide whether to proceed, in CI to track completion, or as a developer working with the orchestrator to see how far you are.
+
+**Response shape:**
+
+- **`content[0].text`** — human-readable summary: `"<done>/<total> tasks done (<pct>%) — <blocked> blocked, <in_progress> in progress"`. If warnings were produced, a note is appended: `"(N warnings — check structuredContent.warnings)"`.
+- **`structuredContent.featureName`** — the feature name passed in.
+- **`structuredContent.totals`** — `{ total, done, in_progress, todo, blocked }` counts across all components.
+- **`structuredContent.components`** — per-component breakdown: `[{ componentId, counts: { total, done, in_progress, todo, blocked } }]`.
+- **`structuredContent.completionPct`** — `done / total * 100`, rounded to one decimal place. Returns `0.0` when there are no tasks.
+- **`structuredContent.warnings`** — list of non-fatal issues encountered (e.g. malformed or missing task files). Empty when all files parsed cleanly.
+
+The tool never writes to disk. All task artifact files are read-only from this tool's perspective.
+
+**Parameters:** `projectRoot` (required), `featureName` (required)
+
 ---
 
 ## Agent Compatibility
@@ -194,6 +213,7 @@ The rulebook for each phase lives in `workflows/` inside the package and is bund
 │   │  get_next_task                   │  MCP / stdio  │
 │   │  submit_debug_report             │               │
 │   │  validate_task_graph             │               │
+│   │  get_progress_report             │               │
 │   └──────────────┬───────────────────┘               │
 │                  │                                   │
 │          reads/writes                                │

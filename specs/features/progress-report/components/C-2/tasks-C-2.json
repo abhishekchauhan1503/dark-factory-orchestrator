@@ -92,7 +92,7 @@
     },
     {
       "id": "C-2-TASK-4",
-      "status": "in_progress",
+      "status": "done",
       "blocker_reason": "",
       "title": "Document get_progress_report in README.md",
       "description": "Add a `get_progress_report` entry to the Tools section of README.md, following the same format as the existing `advance_factory`, `get_next_task`, and `submit_debug_report` entries. The entry must describe what the tool does, when to call it, the response shape (summary string + structuredContent fields), and both required parameters. Also update the Architecture diagram to include get_progress_report in the control-plane tool list. The README is the primary documentation surface for this open source project and must stay in sync with every new tool shipped.",
