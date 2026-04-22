@@ -207,6 +207,7 @@ Immediately after the Markdown block, output only the following JSON object:
 You must follow this sequence:
 
 1. Ingest the task JSON from `specs/features/<feature_id>/components/<component_id>/tasks-<component_id>.json` and confirm task scope.
+1a. **Claim the task.** If the task's `status` is still `todo`, flip it to `in_progress` in `tasks-<component_id>.json` as your first write, before editing any code. This is the ONLY `todo → in_progress` transition in the workflow and applies only to the task you are about to execute. Skip this step if the task is already `in_progress` (you are resuming a prior run) or `blocked` (you are in Debug Mode).
 2. Locate referenced spec sections in `specs/features/<feature_id>/components/<component_id>/spec-<component_id>.json`.
 3. Restate the task clearly in your own words.
 4. Create a short, ordered plan.
@@ -234,7 +235,7 @@ You must follow this sequence:
 
 11. Update task tracking artifacts for the executed task:
 •	Set current task `status` to `done` in `specs/features/<feature_id>/components/<component_id>/tasks-<component_id>.json`.
-•	Set next task `status` to `in_progress` when sequencing is clear; otherwise leave remaining as `todo`.
+•	**Do NOT** set any other task's `status` to `in_progress`. The next invocation of `get_next_task` is the single source of truth for which task runs next; it will evaluate dependencies and surface the correct candidate. Marking a "next" task `in_progress` here produces state drift when that task's cross- or intra-component dependencies are not yet satisfied.
 •	Do NOT create or update any Markdown summary tracking files.
 12. Commit the changes with a meaningful, scope-tied message.
 13. Verify no uncommitted changes remain for the files modified in this task using `git status --short`.
