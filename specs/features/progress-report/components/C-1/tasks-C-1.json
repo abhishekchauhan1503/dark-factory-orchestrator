@@ -90,7 +90,7 @@
     },
     {
       "id": "C-1-TASK-4",
-      "status": "in_progress",
+      "status": "done",
       "blocker_reason": "",
       "title": "Implement summary string builder and finalize AggregateResult return",
       "description": "Build the human-readable summary string in the format: '<done>/<total> tasks done (<completionPct>%) — <blocked> blocked, <in_progress> in progress'. If warnings exist, do not modify the summary string here (C-2 handles warning surfacing in the text field). Assemble and return the final AggregateResult object containing featureName, components (ComponentBreakdown array), totals, completionPct, summary, and warnings. This task closes the aggregateTasks function contract defined in the spec interface.",
