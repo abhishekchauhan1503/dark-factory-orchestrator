@@ -9,10 +9,36 @@ export interface SpecTask {
     [key: string]: any;
 }
 
+export interface UnsatisfiedDependency {
+    component: string;
+    task_id: string;
+    status: string;
+}
+
+export interface StuckInProgress {
+    componentId: string;
+    taskId: string;
+    unsatisfied_dependencies: UnsatisfiedDependency[];
+}
+
 export interface ExecutionPointer {
     filePath: string;
     componentId: string;
     task: SpecTask;
+    /**
+     * Set when the returned pointer itself is an `in_progress` task whose
+     * dependencies are not all `done`. Indicates state drift: the task was
+     * marked in_progress but cannot actually be executed yet.
+     */
+    stuck_reason?: 'dependencies_not_satisfied';
+    /**
+     * Set when the returned pointer is legitimate work elsewhere but the
+     * scanner also found `in_progress` tasks whose deps regressed. Agents
+     * (and humans) should reconcile the drift separately.
+     */
+    warnings?: string[];
+    /** Structured companion to `warnings[]`, one entry per stuck task. */
+    stuck_in_progress?: StuckInProgress[];
 }
 
 export async function getExecutionPointer(docsDir: string): Promise<ExecutionPointer | null> {
@@ -74,27 +100,37 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
         }
     }
 
-    // Returns true only when every dependency (intra- AND cross-component) has status 'done'.
-    // Missing component or task references are treated as not-satisfied so the
-    // candidate task is never surfaced before its dependencies exist.
-    const depsSatisfied = (task: SpecTask, componentId: string): boolean => {
+    // Collect unsatisfied dependencies (intra- AND cross-component). An empty
+    // array means every dep is `done`. Missing component or task references
+    // are reported with status 'missing'.
+    const unsatisfiedDeps = (task: SpecTask, componentId: string): UnsatisfiedDependency[] => {
+        const missing: UnsatisfiedDependency[] = [];
         const intraDeps: string[] = Array.isArray(task.dependencies) ? task.dependencies : [];
         const ownTasks = allTasksByComponent.get(componentId);
         for (const depId of intraDeps) {
-            if (!ownTasks) return false;
-            const depTask = ownTasks.find(t => t.id === depId);
-            if (!depTask || depTask.status !== 'done') return false;
+            const depTask = ownTasks?.find(t => t.id === depId);
+            if (!depTask) {
+                missing.push({ component: componentId, task_id: depId, status: 'missing' });
+            } else if (depTask.status !== 'done') {
+                missing.push({ component: componentId, task_id: depId, status: depTask.status });
+            }
         }
 
         const crossDeps: Array<{ component: string; task_id: string }> = task.cross_component_dependencies || [];
         for (const dep of crossDeps) {
             const compTasks = allTasksByComponent.get(dep.component);
-            if (!compTasks) return false;
-            const depTask = compTasks.find(t => t.id === dep.task_id);
-            if (!depTask || depTask.status !== 'done') return false;
+            const depTask = compTasks?.find(t => t.id === dep.task_id);
+            if (!depTask) {
+                missing.push({ component: dep.component, task_id: dep.task_id, status: 'missing' });
+            } else if (depTask.status !== 'done') {
+                missing.push({ component: dep.component, task_id: dep.task_id, status: depTask.status });
+            }
         }
-        return true;
+        return missing;
     };
+
+    const depsSatisfied = (task: SpecTask, componentId: string): boolean =>
+        unsatisfiedDeps(task, componentId).length === 0;
 
     let firstBlocked: SpecTask | null = null;
     let firstBlockedFile = '';
@@ -108,23 +144,35 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
     let firstTodoFile = '';
     let firstTodoComponent = '';
 
+    // Any `in_progress` task whose deps are not satisfied. Indicates state
+    // drift (the workflow optimistically flipped it without verifying deps,
+    // or a dep regressed after pickup). Collected separately so we can
+    // either surface the first one (when no real work is available) or
+    // emit warnings alongside legitimate work.
+    const stuckInProgress: Array<{ task: SpecTask; filePath: string; componentId: string; unsatisfied: UnsatisfiedDependency[] }> = [];
+
     for (const { filePath, parsed } of parsedFiles) {
+        const componentId = parsed.component_id || '';
         for (const task of parsed.tasks) {
             // Blocked tasks are surfaced regardless — they are already flagged
             // and need human/debug attention, not execution gating.
             if (task.status === 'blocked' && !firstBlocked) {
                 firstBlocked = task;
                 firstBlockedFile = filePath;
-                firstBlockedComponent = parsed.component_id || '';
+                firstBlockedComponent = componentId;
             }
 
-            // For executable statuses, enforce full dependency gate
-            // (both intra-component `dependencies` and `cross_component_dependencies`).
-            const componentId = parsed.component_id || '';
-            if (task.status === 'in_progress' && !firstInProgress && depsSatisfied(task, componentId)) {
-                firstInProgress = task;
-                firstInProgressFile = filePath;
-                firstInProgressComponent = componentId;
+            if (task.status === 'in_progress') {
+                const missing = unsatisfiedDeps(task, componentId);
+                if (missing.length === 0) {
+                    if (!firstInProgress) {
+                        firstInProgress = task;
+                        firstInProgressFile = filePath;
+                        firstInProgressComponent = componentId;
+                    }
+                } else {
+                    stuckInProgress.push({ task, filePath, componentId, unsatisfied: missing });
+                }
             }
 
             if (task.status === 'todo' && !firstTodo && depsSatisfied(task, componentId)) {
@@ -135,27 +183,67 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
         }
     }
 
+    const buildStuckSummaries = (): { warnings: string[]; structured: StuckInProgress[] } => {
+        const warnings = stuckInProgress.map(entry => {
+            const depList = entry.unsatisfied
+                .map(d => `${d.component}/${d.task_id}[${d.status}]`)
+                .join(', ');
+            return `Task ${entry.componentId}/${entry.task.id} is in_progress but has unsatisfied dependencies: ${depList}`;
+        });
+        const structured = stuckInProgress.map(entry => ({
+            componentId: entry.componentId,
+            taskId: entry.task.id,
+            unsatisfied_dependencies: entry.unsatisfied,
+        }));
+        return { warnings, structured };
+    };
+
+    const attachStuckWarnings = <T extends ExecutionPointer>(pointer: T): T => {
+        if (stuckInProgress.length === 0) return pointer;
+        const { warnings, structured } = buildStuckSummaries();
+        pointer.warnings = warnings;
+        pointer.stuck_in_progress = structured;
+        return pointer;
+    };
+
     if (firstBlocked) {
-        return {
+        return attachStuckWarnings({
             filePath: firstBlockedFile,
             componentId: firstBlockedComponent,
             task: firstBlocked
-        };
+        });
     }
 
     if (firstInProgress) {
-        return {
+        return attachStuckWarnings({
             filePath: firstInProgressFile,
             componentId: firstInProgressComponent,
             task: firstInProgress
-        };
+        });
     }
 
     if (firstTodo) {
-        return {
+        return attachStuckWarnings({
             filePath: firstTodoFile,
             componentId: firstTodoComponent,
             task: firstTodo
+        });
+    }
+
+    // No executable work found. If an orphaned `in_progress` task exists,
+    // surface it explicitly with a stuck_reason so the caller can see why
+    // the factory cannot advance, rather than returning null (which looks
+    // like completion).
+    const firstStuck = stuckInProgress[0];
+    if (firstStuck) {
+        const { warnings, structured } = buildStuckSummaries();
+        return {
+            filePath: firstStuck.filePath,
+            componentId: firstStuck.componentId,
+            task: firstStuck.task,
+            stuck_reason: 'dependencies_not_satisfied',
+            warnings,
+            stuck_in_progress: structured,
         };
     }
 
