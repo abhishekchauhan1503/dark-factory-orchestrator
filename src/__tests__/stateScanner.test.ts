@@ -205,6 +205,84 @@ describe('stateScanner', () => {
         expect(result?.task.id).toBe('T2');
     });
 
+    it('should skip a todo task whose intra-component dependency is not done', async () => {
+        const componentsPath = path.join(mockDir, 'components');
+
+        (fs.readdir as jest.Mock).mockImplementation((dirPath: string, options?: any) => {
+            if (dirPath === componentsPath && options?.withFileTypes) {
+                return Promise.resolve([
+                    { name: 'C-1', isDirectory: () => true },
+                ]);
+            }
+            if (dirPath === path.join(componentsPath, 'C-1')) return Promise.resolve(['tasks-C-1.json']);
+            return Promise.resolve([]);
+        });
+
+        // TASK-A is still todo; TASK-B depends on TASK-A; TASK-C has no deps and should be picked.
+        const c1Data = JSON.stringify({
+            component_id: 'C-1',
+            tasks: [
+                { id: 'TASK-A', status: 'todo', title: 'prereq', description: '' },
+                { id: 'TASK-B', status: 'todo', title: 'blocked by intra-dep', description: '', dependencies: ['TASK-A'] },
+                { id: 'TASK-C', status: 'todo', title: 'no deps', description: '' },
+            ]
+        });
+
+        (fs.readFile as jest.Mock).mockImplementation((filePath: string) => {
+            if (filePath.endsWith('C-1/tasks-C-1.json')) return Promise.resolve(c1Data);
+            return Promise.reject(new Error('File not found'));
+        });
+
+        const result = await getExecutionPointer(mockDir);
+        expect(result).not.toBeNull();
+        // TASK-A is first-in-file todo and is picked (no deps).
+        expect(result?.task.id).toBe('TASK-A');
+    });
+
+    it('should skip an in_progress task whose intra-component dependency is not done', async () => {
+        const componentsPath = path.join(mockDir, 'components');
+
+        (fs.readdir as jest.Mock).mockImplementation((dirPath: string, options?: any) => {
+            if (dirPath === componentsPath && options?.withFileTypes) {
+                return Promise.resolve([
+                    { name: 'C-1', isDirectory: () => true },
+                    { name: 'C-2', isDirectory: () => true },
+                ]);
+            }
+            if (dirPath === path.join(componentsPath, 'C-1')) return Promise.resolve(['tasks-C-1.json']);
+            if (dirPath === path.join(componentsPath, 'C-2')) return Promise.resolve(['tasks-C-2.json']);
+            return Promise.resolve([]);
+        });
+
+        // C-1 TASK-B is in_progress but its intra-dep TASK-A is still todo → must be skipped.
+        // C-2 TASK-Z is a plain todo that should be surfaced instead.
+        const c1Data = JSON.stringify({
+            component_id: 'C-1',
+            tasks: [
+                { id: 'TASK-A', status: 'todo', title: 'prereq still open', description: '' },
+                { id: 'TASK-B', status: 'in_progress', title: 'stuck in_progress', description: '', dependencies: ['TASK-A'] },
+            ]
+        });
+        const c2Data = JSON.stringify({
+            component_id: 'C-2',
+            tasks: [
+                { id: 'TASK-Z', status: 'todo', title: 'legitimate next', description: '' },
+            ]
+        });
+
+        (fs.readFile as jest.Mock).mockImplementation((filePath: string) => {
+            if (filePath.endsWith('C-1/tasks-C-1.json')) return Promise.resolve(c1Data);
+            if (filePath.endsWith('C-2/tasks-C-2.json')) return Promise.resolve(c2Data);
+            return Promise.reject(new Error('File not found'));
+        });
+
+        const result = await getExecutionPointer(mockDir);
+        expect(result).not.toBeNull();
+        // TASK-A (C-1) is a valid todo ahead of C-2 — it gets picked first.
+        expect(result?.componentId).toBe('C-1');
+        expect(result?.task.id).toBe('TASK-A');
+    });
+
     it('should handle invalid JSON gracefully', async () => {
         (fs.readdir as jest.Mock).mockResolvedValue([
             'spec-to-task-c1.json'

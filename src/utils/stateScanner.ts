@@ -74,12 +74,20 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
         }
     }
 
-    // Returns true only when every cross_component_dependency has status 'done'.
+    // Returns true only when every dependency (intra- AND cross-component) has status 'done'.
     // Missing component or task references are treated as not-satisfied so the
     // candidate task is never surfaced before its dependencies exist.
-    const crossDepsSatisfied = (task: SpecTask): boolean => {
-        const deps: Array<{ component: string; task_id: string }> = task.cross_component_dependencies || [];
-        for (const dep of deps) {
+    const depsSatisfied = (task: SpecTask, componentId: string): boolean => {
+        const intraDeps: string[] = Array.isArray(task.dependencies) ? task.dependencies : [];
+        const ownTasks = allTasksByComponent.get(componentId);
+        for (const depId of intraDeps) {
+            if (!ownTasks) return false;
+            const depTask = ownTasks.find(t => t.id === depId);
+            if (!depTask || depTask.status !== 'done') return false;
+        }
+
+        const crossDeps: Array<{ component: string; task_id: string }> = task.cross_component_dependencies || [];
+        for (const dep of crossDeps) {
             const compTasks = allTasksByComponent.get(dep.component);
             if (!compTasks) return false;
             const depTask = compTasks.find(t => t.id === dep.task_id);
@@ -110,17 +118,19 @@ export async function getExecutionPointer(docsDir: string): Promise<ExecutionPoi
                 firstBlockedComponent = parsed.component_id || '';
             }
 
-            // For executable statuses, enforce cross-component dependency gate
-            if (task.status === 'in_progress' && !firstInProgress && crossDepsSatisfied(task)) {
+            // For executable statuses, enforce full dependency gate
+            // (both intra-component `dependencies` and `cross_component_dependencies`).
+            const componentId = parsed.component_id || '';
+            if (task.status === 'in_progress' && !firstInProgress && depsSatisfied(task, componentId)) {
                 firstInProgress = task;
                 firstInProgressFile = filePath;
-                firstInProgressComponent = parsed.component_id || '';
+                firstInProgressComponent = componentId;
             }
 
-            if (task.status === 'todo' && !firstTodo && crossDepsSatisfied(task)) {
+            if (task.status === 'todo' && !firstTodo && depsSatisfied(task, componentId)) {
                 firstTodo = task;
                 firstTodoFile = filePath;
-                firstTodoComponent = parsed.component_id || '';
+                firstTodoComponent = componentId;
             }
         }
     }
