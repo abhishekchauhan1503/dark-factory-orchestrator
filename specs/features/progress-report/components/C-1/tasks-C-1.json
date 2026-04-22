@@ -32,7 +32,7 @@
     },
     {
       "id": "C-1-TASK-2",
-      "status": "in_progress",
+      "status": "done",
       "blocker_reason": "",
       "title": "Implement per-component task file parsing with error handling",
       "description": "For each discovered component subdirectory, construct the tasks-<C-ID>.json file path, attempt to read and JSON-parse it, and gracefully handle failures. On any read error or invalid JSON, append a structured warning string (e.g. '<C-ID>: invalid JSON in task file') and skip the component without throwing. Verify that the parsed object contains a 'tasks' Array field; if not, append a warning and skip. This task adds the file I/O and parse-error-handling layer on top of TASK-1.",
@@ -60,7 +60,7 @@
     },
     {
       "id": "C-1-TASK-3",
-      "status": "todo",
+      "status": "in_progress",
       "blocker_reason": "",
       "title": "Implement status counting, totals aggregation, and completion percentage",
       "description": "Iterate over each parsed tasks array and classify each task's 'status' field into one of: done, in_progress, todo, blocked. Unknown status values are counted as 'todo' with a warning appended identifying the task ID and unexpected value. Accumulate per-component StatusCounts into a ComponentBreakdown. Sum all ComponentBreakdown counts into feature-level StatusCounts totals. Compute completionPct = total === 0 ? 0.0 : Math.round((done / total) * 1000) / 10. This task owns the entire numeric aggregation pipeline.",
