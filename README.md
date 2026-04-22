@@ -116,7 +116,15 @@ It returns a prompt containing the phase-specific rulebook from `workflows/` plu
 
 Returns the single highest-priority open task across all components for a given feature. Priority order is `blocked` > `in_progress` > `todo`. Returns `{ filePath, componentId, task }` — the full task JSON plus the path to the file that contains it, so the agent can update status without scanning.
 
-Tasks are sorted numerically by component (C-2 before C-10). Before surfacing a `todo` or `in_progress` task, the tool checks that every entry in its `cross_component_dependencies` array has `status: done`. Tasks whose cross-component dependencies are not yet satisfied are skipped and the next eligible task is returned instead. `blocked` tasks are always surfaced unconditionally — they require debug attention regardless of dependency state.
+Tasks are sorted numerically by component (C-2 before C-10). Before surfacing a `todo` or `in_progress` task, the tool checks that every entry in its `dependencies` (same component) **and** `cross_component_dependencies` (other components) has `status: done`. Tasks whose dependencies are not yet satisfied are skipped and the next eligible task is returned instead. `blocked` tasks are always surfaced unconditionally — they require debug attention regardless of dependency state.
+
+**Single-writer rule for `in_progress`.** At most one task per feature should have `status: in_progress` at any time, and the only permitted `todo → in_progress` transition is an executing agent claiming the task it is about to work on. `get_next_task` is the authoritative answer to "what runs next"; agents must never flip a different task to `in_progress` as a hand-off signal. Doing so produces orphaned `in_progress` tasks whose dependencies are not actually satisfied.
+
+**State-drift detection.** When the scanner encounters an `in_progress` task whose dependencies are not all `done`, it treats that as state drift rather than silently skipping:
+
+- **`stuck_reason`** (optional, set only on the returned pointer when it is itself stuck): `"dependencies_not_satisfied"`. Indicates the scanner could not find any other runnable work and is returning the stuck task so the caller can see why the factory cannot advance.
+- **`warnings`** (optional `string[]`): one human-readable entry per stuck `in_progress` task found anywhere in the feature. Present on any pointer whose scan encountered drift.
+- **`stuck_in_progress`** (optional): structured companion to `warnings`, `[{ componentId, taskId, unsatisfied_dependencies: [{ component, task_id, status }] }]`. `status` is `"missing"` when the referenced component or task does not exist.
 
 Use this inside an execute session after `advance_factory` has already told you which phase you're in. Agents should not call this directly to decide what phase to run; that's `advance_factory`'s job.
 
@@ -139,7 +147,13 @@ Statically validates the entire dependency graph for a feature before execution 
 - **Cycles** — depth-first search across all intra-component edges detects circular dependency chains.
 - **Missing cross-component references** — a task's `cross_component_dependencies` array references a component ID or task ID that does not exist anywhere in the feature.
 
-Returns `"Execution graph validation passed."` on success, or a numbered list of errors. Run this after the Spec-to-Tasks phase and before starting execution to catch broken dependency wiring early. Invalid references caught here will cause `get_next_task` to silently skip tasks at runtime, so it is strongly recommended to validate before any execute session.
+In addition to these structural errors, the validator emits **non-fatal drift warnings** for runtime-state issues the static graph cannot catch:
+
+- **Multiple `in_progress` tasks** in the same feature (at most one is expected).
+- **`in_progress` task with unsatisfied intra-component dependency** — the task was claimed before a same-component prerequisite finished.
+- **`in_progress` task with unsatisfied cross-component dependency** — a cross-component prerequisite is not yet `done`.
+
+Returns `"Execution graph validation passed."` on success, or a numbered list of errors. If warnings were produced, they are appended under a "State-drift warnings" section. Run this after the Spec-to-Tasks phase and before starting execution to catch broken dependency wiring early, and re-run during long execution sessions to spot state drift (e.g. stuck `in_progress` tasks) that `get_next_task` alone cannot reconcile.
 
 **Parameters:** `projectRoot` (required), `featureName` (required)
 
