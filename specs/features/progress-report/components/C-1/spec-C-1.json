@@ -1,0 +1,108 @@
+{
+  "workflow": "component_spec",
+  "problem_id": "progress-report",
+  "component_id": "C-1",
+  "component_name": "Task Aggregator",
+  "scope_of_spec": "Purely deterministic, read-only aggregation of task statuses across all per-component task files for a given feature. Covers file discovery, parsing, per-component breakdown, feature-level totals, completion percentage computation, and warning collection for malformed files.",
+  "overview": "The Task Aggregator is a pure function that, given a projectRoot and featureName, locates all tasks-<C-ID>.json files under specs/features/<featureName>/components/, parses the task list from each file, and computes structured status counts at both the component and feature level. It returns a single result object containing per-component breakdowns, feature-level totals, a completion percentage, a human-readable summary string, and any warnings for files that could not be parsed. No LLM or AI inference is involved at any stage; all aggregation is deterministic code.",
+  "responsibilities": [
+    "Resolve the components directory path from projectRoot and featureName",
+    "Discover all subdirectories under specs/features/<featureName>/components/ and locate tasks-<C-ID>.json within each",
+    "Parse each tasks-<C-ID>.json and extract the 'tasks' array",
+    "For each task object, read the 'status' field and classify it as one of: todo, in_progress, done, blocked",
+    "Accumulate per-component counts: { componentId, totalTasks, done, in_progress, todo, blocked }",
+    "Accumulate feature-level totals across all components",
+    "Compute completion percentage: Math.round((done / total) * 1000) / 10 — rounds to one decimal place; return 0.0 when total is 0",
+    "Build a human-readable summary string of the form: '<done>/<total> tasks done (<pct>%) — <blocked> blocked, <in_progress> in progress'",
+    "Collect non-fatal warnings for any task file that is missing, empty, or contains invalid JSON or a missing 'tasks' array",
+    "Return a structured AggregateResult object to the caller (C-2)"
+  ],
+  "interfaces": {
+    "apis": [
+      {
+        "name": "aggregateTasks",
+        "description": "Accepts projectRoot and featureName, discovers and parses all task files, returns the full AggregateResult.",
+        "method": "FUNCTION",
+        "path": "N/A — internal module function, not an HTTP endpoint",
+        "request": {
+          "query_params": [],
+          "headers": [],
+          "body_schema": "{ projectRoot: string, featureName: string }"
+        },
+        "response": {
+          "status_codes": [],
+          "body_schema": "AggregateResult: { featureName: string, components: ComponentBreakdown[], totals: StatusCounts, completionPct: number, summary: string, warnings: string[] }"
+        },
+        "related_requirements": ["FR-1", "FR-2", "FR-3", "FR-4", "FR-5", "FR-6", "NFR-1", "NFR-2", "NFR-3"]
+      }
+    ],
+    "events": [],
+    "data_models": [
+      {
+        "name": "StatusCounts",
+        "fields": {
+          "total": "number",
+          "done": "number",
+          "in_progress": "number",
+          "todo": "number",
+          "blocked": "number"
+        }
+      },
+      {
+        "name": "ComponentBreakdown",
+        "fields": {
+          "componentId": "string (e.g. 'C-1')",
+          "counts": "StatusCounts"
+        }
+      },
+      {
+        "name": "AggregateResult",
+        "fields": {
+          "featureName": "string",
+          "components": "ComponentBreakdown[]",
+          "totals": "StatusCounts",
+          "completionPct": "number (0.0–100.0)",
+          "summary": "string",
+          "warnings": "string[]"
+        }
+      }
+    ]
+  },
+  "behavior": [
+    "1. Construct the components directory path: path.join(projectRoot, 'specs', 'features', featureName, 'components')",
+    "2. If the components directory does not exist, return an AggregateResult with all counts at 0, completionPct 0.0, summary '0/0 tasks done (0.0%) — 0 blocked, 0 in progress', and a warning 'components directory not found'",
+    "3. Read the list of entries in the components directory; filter to subdirectories only (these are component IDs, e.g. C-1, C-2)",
+    "4. Sort the component subdirectories lexicographically to ensure stable ordering",
+    "5. For each component subdirectory, construct the task file path: path.join(componentsDir, componentId, 'tasks-' + componentId + '.json')",
+    "6. Attempt to read and JSON-parse the task file. On any error (file not found, invalid JSON), push a warning string and continue to the next component — do not throw",
+    "7. After parsing, verify the parsed object has a 'tasks' property that is an Array. If not, push a warning and skip",
+    "8. Iterate over the tasks array; for each task, read task.status and increment the matching counter (done | in_progress | todo | blocked). Unknown status values are counted under 'todo' with a warning appended",
+    "9. Store the ComponentBreakdown for this component ID",
+    "10. After processing all components, sum ComponentBreakdown counts into feature-level StatusCounts totals",
+    "11. Compute completionPct = total === 0 ? 0.0 : Math.round((totals.done / totals.total) * 1000) / 10",
+    "12. Build summary string: `${totals.done}/${totals.total} tasks done (${completionPct}%) — ${totals.blocked} blocked, ${totals.in_progress} in progress`",
+    "13. Return the AggregateResult object"
+  ],
+  "edge_cases": [
+    "No components directory exists: return a valid AggregateResult with all-zero counts and a descriptive warning; do not throw",
+    "Components directory exists but contains no subdirectories (no components yet): return all-zero counts, empty components array, completionPct 0.0",
+    "A tasks-<C-ID>.json file exists but contains invalid JSON: skip the component, append warning '<C-ID>: invalid JSON in task file', continue aggregating remaining components",
+    "A tasks-<C-ID>.json file exists but the 'tasks' field is missing or is not an array: skip, append warning, continue",
+    "A task object within the tasks array has no 'status' field or has an unrecognized status value: classify it as 'todo', append a warning identifying the task ID and unexpected value",
+    "All tasks across all components are in 'blocked' status and done=0: completionPct = 0.0; summary correctly reports 0 done and N blocked",
+    "All tasks are 'done': completionPct = 100.0"
+  ],
+  "constraints_and_considerations": [
+    "MUST NOT write to or modify any task artifact file — strictly read-only",
+    "MUST NOT delegate any counting or percentage computation to an LLM (Architectural Invariant #4)",
+    "Completion percentage denominator is 'total' (all tasks), not 'total - blocked'. This is a chosen default (see spec_open_questions resolution) for simplicity and consistency",
+    "File I/O must be synchronous or fully awaited — no partial reads",
+    "Must handle up to 20 components and 200 total tasks within 500ms (NFR-3); no caching is needed at this scale",
+    "The AggregateResult schema is the stable contract consumed by C-2; field names must not be changed without a version bump"
+  ],
+  "related_requirements": ["FR-1", "FR-2", "FR-3", "FR-4", "FR-5", "FR-6", "NFR-1", "NFR-2", "NFR-3"],
+  "spec_open_questions": [
+    "[DESIGN_DECISION] Completion percentage denominator — RESOLVED: use done/total (all tasks including blocked). Justification: simpler, consistent, and avoids the ambiguity of whether 'blocked' tasks will ever complete; the summary string makes blocked count explicit so developers can self-interpret.",
+    "[DESIGN_DECISION] Unknown task status values — RESOLVED: classify as 'todo' and append a warning. Justification: this is the safest default (avoids silently inflating 'done') and surfaces data quality issues without crashing."
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "workflow": "requirements",
+  "problem_id": "progress-report",
+  "problem_summary": "Developers using the dark-factory-orchestrator tool have no way to inspect how far they have progressed through a feature's implementation lifecycle. The progress-report feature will expose a summary view that aggregates task state across all components of a given feature: how many tasks are done, in-progress, blocked, and open (todo), along with a total count and an overall completion percentage. This data is consumed by developers who want a quick, accurate snapshot of implementation health without needing to manually parse multiple JSON artifacts on disk.",
+  "original_user_prompt": "Let's add a new feature in the dark factory that allows us to check progress. Something that shows how many tasks are done, how many are open, total etc. Data that will be useful for developers who are using this tool to see how far they have progressed in the implementation. Use the dark factory orchestrator tool to plan this by advancing the factory. We can call this new feature 'progress-report'",
+  "context_notes": "The existing orchestrator already tracks task state in per-component tasks-<C-ID>.json files located at specs/features/<feature_id>/components/<C-ID>/. Each task object contains a 'status' field with values: todo, in_progress, done, blocked. The progress-report feature must aggregate over these files without altering them. The feature should be surfaced as a new MCP tool callable by agents or developers.",
+  "functional_requirements": [
+    {
+      "id": "FR-1",
+      "text": "The system must aggregate task statuses (todo, in_progress, done, blocked) across all components of a given feature by reading all tasks-<C-ID>.json files under specs/features/<feature_id>/components/.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-2",
+      "text": "The system must return a structured progress report containing: total task count, count per status (done, in_progress, todo, blocked), and an overall completion percentage (done / total * 100, rounded to one decimal).",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-3",
+      "text": "The system must list each component (C-ID) with its individual task counts so developers can identify which components are lagging.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-4",
+      "text": "The system must accept a featureName and projectRoot as inputs and resolve artifact paths deterministically from those inputs.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-5",
+      "text": "The system should surface a human-readable summary string alongside the structured data (e.g., '7/10 tasks done (70.0%) — 1 blocked, 2 in progress').",
+      "priority": "SHOULD"
+    },
+    {
+      "id": "FR-6",
+      "text": "The system must return a clear error or empty-state response when no task files are found for the given feature, rather than crashing or returning undefined values.",
+      "priority": "MUST"
+    },
+    {
+      "id": "FR-7",
+      "text": "The system should be exposed as a new MCP tool named 'get_progress_report' callable from the dark-factory-orchestrator MCP server.",
+      "priority": "SHOULD"
+    }
+  ],
+  "non_functional_requirements": [
+    {
+      "id": "NFR-1",
+      "text": "The progress report must be computed deterministically: given the same set of task files, the output must always be identical.",
+      "priority": "MUST"
+    },
+    {
+      "id": "NFR-2",
+      "text": "No LLM or AI inference may be used to compute counts or percentages — all aggregation must be deterministic code.",
+      "priority": "MUST"
+    },
+    {
+      "id": "NFR-3",
+      "text": "The tool response time should be under 500ms for features with up to 20 components and 200 total tasks.",
+      "priority": "SHOULD"
+    },
+    {
+      "id": "NFR-4",
+      "text": "The output schema must be stable and versioned so downstream agent prompts that parse the response do not silently break on schema changes.",
+      "priority": "SHOULD"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C-1",
+      "text": "Must read from the existing on-disk task artifact format (tasks-<C-ID>.json) without modifying those files."
+    },
+    {
+      "id": "C-2",
+      "text": "Must be implemented within the existing dark-factory-orchestrator MCP server codebase and follow its existing patterns."
+    },
+    {
+      "id": "C-3",
+      "text": "No new external runtime dependencies may be introduced unless absolutely necessary."
+    },
+    {
+      "id": "C-4",
+      "text": "Aggregation logic must handle missing or malformed task files gracefully (skip and report, do not throw)."
+    }
+  ],
+  "open_questions": [
+    "[CLARIFICATION] Should the progress report also include a breakdown at the individual task level (task IDs + statuses), or only component-level and feature-level aggregates?",
+    "[DESIGN_DECISION] Should completion percentage be defined as done/(total) or done/(total - blocked), since blocked tasks may never be completed in the current run?",
+    "[DESIGN_DECISION] Should the MCP tool output be JSON only, or should it also render a Markdown table for human consumption in the MCP response text field?",
+    "[CLARIFICATION] Should the tool support a wildcard/all-features mode (report across every feature in the project), or is it always scoped to a single named feature?"
+  ]
+}

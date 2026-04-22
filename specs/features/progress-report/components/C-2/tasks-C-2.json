@@ -1,0 +1,124 @@
+{
+  "workflow": "tasks_from_spec",
+  "problem_id": "progress-report",
+  "component_id": "C-2",
+  "tasks": [
+    {
+      "id": "C-2-TASK-1",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Register get_progress_report tool with the MCP server",
+      "description": "Add the 'get_progress_report' tool to the MCP server's tool registration list alongside the existing tools (advance_factory, get_next_task, submit_debug_report, validate_task_graph). Define the tool's name, description, and input JSON schema (projectRoot: string, featureName: string, both required). The handler body may delegate to TASK-2 once that is merged; this task establishes the registration entry point only. No logic beyond schema declaration belongs here.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-7", "NFR-4"],
+      "related_spec_sections": ["responsibilities[0]", "behavior[0]", "interfaces.apis[0]", "interfaces.data_models[0]"],
+      "dependencies": [],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-2"
+      ],
+      "done_criteria": [
+        "The 'get_progress_report' tool name appears in the server's registered tool list at startup",
+        "The tool's input schema declares projectRoot (string, required) and featureName (string, required)",
+        "The tool description is precise enough for an agent to invoke it correctly without reading source",
+        "No existing tool registrations are modified",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-1: register get_progress_report tool with MCP server"
+    },
+    {
+      "id": "C-2-TASK-2",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Implement input validation and path traversal guard",
+      "description": "Inside the get_progress_report tool handler, validate both input parameters before any delegation to C-1. If projectRoot is missing or empty, return a ToolErrorResponse with the text 'projectRoot is required and must be a non-empty string'. If featureName is missing or empty, return a ToolErrorResponse with 'featureName is required and must be a non-empty string'. If featureName contains path traversal sequences (e.g. '../' or '..\\'), return a ToolErrorResponse with 'featureName must not contain path traversal sequences'. All three checks must complete before aggregateTasks is called.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-4", "FR-6"],
+      "related_spec_sections": ["responsibilities[1]", "responsibilities[2]", "behavior[1]", "behavior[2]", "behavior[3]", "edge_cases[1]", "edge_cases[4]", "constraints_and_considerations[4]", "interfaces.data_models[2]"],
+      "dependencies": ["C-2-TASK-1"],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-2"
+      ],
+      "done_criteria": [
+        "Missing or empty projectRoot returns ToolErrorResponse with isError=true and correct message",
+        "Missing or empty featureName returns ToolErrorResponse with isError=true and correct message",
+        "featureName containing '../' returns ToolErrorResponse with isError=true and path traversal message",
+        "Both parameters missing returns a ToolErrorResponse (single response, not two)",
+        "Valid inputs pass through validation without error",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-2: implement input validation and path traversal guard in get_progress_report handler"
+    },
+    {
+      "id": "C-2-TASK-3",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Implement delegation to Task Aggregator and format ToolResponse",
+      "description": "After validation passes, call aggregateTasks({ projectRoot, featureName }) from C-1. Wrap the result in a ToolResponse: set content[0].text to AggregateResult.summary (append ' (<N> warnings — check structuredContent.warnings)' if warnings.length > 0); set structuredContent to the full AggregateResult object. If aggregateTasks throws, catch the exception and return a ToolErrorResponse with text 'Internal error during aggregation: <error.message>'. An all-zero result from C-1 (feature with no components) must be returned as a normal ToolResponse, not an error.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-2", "FR-3", "FR-5", "FR-6", "NFR-4"],
+      "related_spec_sections": ["responsibilities[3]", "responsibilities[4]", "responsibilities[5]", "behavior[4]", "behavior[5]", "behavior[6]", "behavior[7]", "edge_cases[0]", "edge_cases[2]", "edge_cases[3]", "interfaces.data_models[1]", "interfaces.data_models[2]", "constraints_and_considerations[0]", "constraints_and_considerations[1]", "spec_open_questions[1]"],
+      "dependencies": ["C-2-TASK-2"],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-2"
+      ],
+      "done_criteria": [
+        "Valid inputs with a real feature return a ToolResponse with content[0].text = AggregateResult.summary",
+        "ToolResponse.structuredContent contains the full AggregateResult (featureName, components, totals, completionPct, summary, warnings)",
+        "When AggregateResult.warnings is non-empty, the text field includes the warning count suffix",
+        "Feature with no components returns a normal ToolResponse with completionPct=0.0, not an error",
+        "aggregateTasks throwing an exception returns ToolErrorResponse with isError=true and the error message",
+        "Handler performs no file I/O directly — all delegated to C-1",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-3: implement aggregation delegation and ToolResponse formatting in get_progress_report"
+    },
+    {
+      "id": "C-2-TASK-4",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Document get_progress_report in README.md",
+      "description": "Add a `get_progress_report` entry to the Tools section of README.md, following the same format as the existing `advance_factory`, `get_next_task`, and `submit_debug_report` entries. The entry must describe what the tool does, when to call it, the response shape (summary string + structuredContent fields), and both required parameters. Also update the Architecture diagram to include get_progress_report in the control-plane tool list. The README is the primary documentation surface for this open source project and must stay in sync with every new tool shipped.",
+      "area": "docs",
+      "priority": "P1",
+      "related_requirements": ["FR-7", "NFR-4"],
+      "related_spec_sections": ["interfaces.apis[0]", "interfaces.data_models[1]", "interfaces.data_models[2]", "responsibilities[0]"],
+      "dependencies": ["C-2-TASK-3"],
+      "verification_commands": [
+        "grep -q 'get_progress_report' README.md && echo 'PASS: tool documented' || echo 'FAIL: tool missing from README'",
+        "grep -q 'structuredContent' README.md && echo 'PASS: response shape documented' || echo 'FAIL: response shape missing'"
+      ],
+      "done_criteria": [
+        "README.md Tools section contains a ### get_progress_report heading with description, parameters, and response shape",
+        "The description explains what the tool returns (task counts by status, per-component breakdown, completion percentage)",
+        "Both parameters (projectRoot, featureName) are listed as required with a one-line description each",
+        "The response shape documents: summary string format, structuredContent fields (featureName, components, totals, completionPct, warnings)",
+        "The Architecture diagram ASCII art or tool list in README.md includes get_progress_report",
+        "No existing README sections are altered beyond the Tools section and Architecture diagram",
+        "grep verification commands both pass",
+        "Build/compile succeeds",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-2-TASK-4: document get_progress_report tool in README.md"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "workflow": "tasks_from_spec",
+  "problem_id": "progress-report",
+  "component_id": "C-1",
+  "tasks": [
+    {
+      "id": "C-1-TASK-1",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Implement task file discovery and path resolution",
+      "description": "Create the aggregateTasks function skeleton and implement the first phase: resolving the components directory path from projectRoot and featureName, checking whether the directory exists, reading its subdirectory entries (component IDs), and sorting them lexicographically. Return an all-zero AggregateResult with a warning when the components directory is missing. This task establishes the module file and the core input-to-path resolution contract.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-1", "FR-4", "FR-6", "NFR-1"],
+      "related_spec_sections": ["responsibilities[0]", "responsibilities[1]", "behavior[0]", "behavior[1]", "behavior[2]", "behavior[3]", "edge_cases[0]", "edge_cases[1]"],
+      "dependencies": [],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-1"
+      ],
+      "done_criteria": [
+        "aggregateTasks function is exported from the module",
+        "Given a projectRoot where the components directory does not exist, returns AggregateResult with all counts = 0, completionPct = 0.0, and warnings containing 'components directory not found'",
+        "Given a valid components directory, subdirectory names are read and sorted lexicographically before processing",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-1: implement task file discovery and path resolution in task aggregator"
+    },
+    {
+      "id": "C-1-TASK-2",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Implement per-component task file parsing with error handling",
+      "description": "For each discovered component subdirectory, construct the tasks-<C-ID>.json file path, attempt to read and JSON-parse it, and gracefully handle failures. On any read error or invalid JSON, append a structured warning string (e.g. '<C-ID>: invalid JSON in task file') and skip the component without throwing. Verify that the parsed object contains a 'tasks' Array field; if not, append a warning and skip. This task adds the file I/O and parse-error-handling layer on top of TASK-1.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-1", "FR-6", "NFR-1", "NFR-2"],
+      "related_spec_sections": ["responsibilities[2]", "behavior[4]", "behavior[5]", "behavior[6]", "edge_cases[2]", "edge_cases[3]", "constraints_and_considerations[2]"],
+      "dependencies": ["C-1-TASK-1"],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-1"
+      ],
+      "done_criteria": [
+        "A component whose tasks file contains invalid JSON is skipped and a warning is appended; aggregation continues for remaining components",
+        "A component whose tasks file has no 'tasks' Array field is skipped with a warning",
+        "A component whose tasks file is missing entirely produces a warning and is skipped",
+        "Valid task files are parsed and their 'tasks' arrays are returned for processing",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-2: implement per-component task file parsing with graceful error handling"
+    },
+    {
+      "id": "C-1-TASK-3",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Implement status counting, totals aggregation, and completion percentage",
+      "description": "Iterate over each parsed tasks array and classify each task's 'status' field into one of: done, in_progress, todo, blocked. Unknown status values are counted as 'todo' with a warning appended identifying the task ID and unexpected value. Accumulate per-component StatusCounts into a ComponentBreakdown. Sum all ComponentBreakdown counts into feature-level StatusCounts totals. Compute completionPct = total === 0 ? 0.0 : Math.round((done / total) * 1000) / 10. This task owns the entire numeric aggregation pipeline.",
+      "area": "backend",
+      "priority": "P0",
+      "related_requirements": ["FR-1", "FR-2", "FR-3", "NFR-1", "NFR-2", "NFR-3"],
+      "related_spec_sections": ["responsibilities[3]", "responsibilities[4]", "responsibilities[5]", "responsibilities[6]", "behavior[7]", "behavior[8]", "behavior[9]", "behavior[10]", "edge_cases[4]", "edge_cases[5]", "edge_cases[6]", "constraints_and_considerations[1]", "constraints_and_considerations[0]"],
+      "dependencies": ["C-1-TASK-2"],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-1"
+      ],
+      "done_criteria": [
+        "Given tasks with mixed statuses, per-component and feature-level counts are exact",
+        "completionPct is computed as done/total*100 rounded to one decimal; returns 0.0 when total=0",
+        "All tasks blocked: completionPct = 0.0, blocked count = total",
+        "All tasks done: completionPct = 100.0",
+        "Unknown status values increment 'todo' and produce a warning",
+        "No LLM or AI inference is used anywhere in the aggregation path",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-3: implement status counting, totals aggregation, and completion percentage computation"
+    },
+    {
+      "id": "C-1-TASK-4",
+      "status": "todo",
+      "blocker_reason": "",
+      "title": "Implement summary string builder and finalize AggregateResult return",
+      "description": "Build the human-readable summary string in the format: '<done>/<total> tasks done (<completionPct>%) — <blocked> blocked, <in_progress> in progress'. If warnings exist, do not modify the summary string here (C-2 handles warning surfacing in the text field). Assemble and return the final AggregateResult object containing featureName, components (ComponentBreakdown array), totals, completionPct, summary, and warnings. This task closes the aggregateTasks function contract defined in the spec interface.",
+      "area": "backend",
+      "priority": "P1",
+      "related_requirements": ["FR-2", "FR-5", "NFR-1", "NFR-4"],
+      "related_spec_sections": ["responsibilities[7]", "responsibilities[8]", "responsibilities[9]", "behavior[11]", "behavior[12]", "interfaces.data_models[2]"],
+      "dependencies": ["C-1-TASK-3"],
+      "verification_commands": [
+        "npm run build --if-present",
+        "npm test --if-present -- --testPathPattern=C-1"
+      ],
+      "done_criteria": [
+        "Summary string matches the exact format '<done>/<total> tasks done (<pct>%) — <blocked> blocked, <in_progress> in progress'",
+        "AggregateResult contains all required fields: featureName, components, totals, completionPct, summary, warnings",
+        "warnings array is empty when all files parsed without issue",
+        "warnings array contains one entry per skipped/malformed file",
+        "Return value from aggregateTasks conforms to the AggregateResult schema defined in spec interfaces.data_models[2]",
+        "Build/compile succeeds",
+        "Verification commands pass",
+        "Task artifacts updated",
+        "Changes committed with meaningful message",
+        "Working tree clean"
+      ],
+      "commit_message_template": "C-1-TASK-4: implement summary string builder and finalize AggregateResult return contract"
+    }
+  ]
+}

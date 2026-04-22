@@ -1,0 +1,44 @@
+{
+  "problem_id": "progress-report",
+  "weighted_priorities": [
+    {
+      "attribute": "correctness vs. speed-of-delivery",
+      "weight": 9,
+      "description": "Counts and percentages must be exact. A developer relying on this report to decide whether to ship cannot tolerate off-by-one errors or stale reads. Correctness takes precedence over delivery speed."
+    },
+    {
+      "attribute": "determinism vs. flexibility",
+      "weight": 9,
+      "description": "The aggregation must be purely deterministic code — no LLM involvement. This aligns with Architectural Invariant #4 and the user's intent that the report be trustworthy without interpretation."
+    },
+    {
+      "attribute": "minimal footprint vs. feature richness",
+      "weight": 7,
+      "description": "The feature should surface the minimum useful data set (totals, per-status counts, per-component breakdown, completion %). Avoid scope creep into historical trending or cross-feature analytics unless explicitly requested."
+    },
+    {
+      "attribute": "schema stability vs. evolvability",
+      "weight": 6,
+      "description": "The output schema should be stable enough that agent prompts parsing it don't silently break. Prefer additive evolution over breaking changes."
+    },
+    {
+      "attribute": "zero new dependencies vs. implementation convenience",
+      "weight": 8,
+      "description": "The project already has a minimal dependency footprint. New libraries must not be introduced unless they solve a problem that cannot be solved cleanly with the existing stack."
+    }
+  ],
+  "escalation_triggers": [
+    {
+      "condition": "A task file is found to be malformed (missing 'tasks' array or invalid JSON) during aggregation",
+      "justification": "Silently skipping a corrupt artifact could cause the progress report to report artificially high completion. The human must be informed so they can repair the file."
+    },
+    {
+      "condition": "The computed completion percentage would change the definition of 'done' for blocked tasks (e.g., blocked tasks excluded from denominator)",
+      "justification": "This is an unresolved design decision. The chosen semantics affect how developers interpret the report and must be confirmed before implementation locks in."
+    },
+    {
+      "condition": "Adding the new MCP tool requires modifying the server's tool registration schema in a way that is backwards-incompatible with existing tool callers",
+      "justification": "Breaking the MCP contract could silently break other agents. Human review is required before any such change is committed."
+    }
+  ]
+}

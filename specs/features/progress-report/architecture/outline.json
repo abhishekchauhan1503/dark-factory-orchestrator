@@ -1,0 +1,67 @@
+{
+  "workflow": "architecture_outline",
+  "problem_id": "progress-report",
+  "architecture_summary": "The progress-report feature introduces a new MCP tool that reads on-disk task artifacts for a given feature and aggregates their statuses into a structured report. It is composed of two components: a Task Aggregator that scans and parses all per-component task files deterministically, and an MCP Tool Handler that exposes the aggregated result as a callable tool response. No new data is written; the system is strictly read-only relative to existing artifacts.",
+  "components": [
+    {
+      "id": "C-1",
+      "name": "Task Aggregator",
+      "purpose": "Scan all tasks-<C-ID>.json files for a given feature, parse task statuses, and compute aggregate counts and completion percentage deterministically.",
+      "responsibilities": [
+        "Resolve the components directory path from projectRoot and featureName",
+        "Discover all tasks-<C-ID>.json files under specs/features/<featureName>/components/",
+        "Parse each file and extract per-task status values (todo, in_progress, done, blocked)",
+        "Aggregate counts by status at both component level and feature level",
+        "Compute overall completion percentage as (done / total) * 100, rounded to one decimal place",
+        "Build a human-readable summary string from the aggregated data",
+        "Handle missing, empty, or malformed task files gracefully by skipping and recording a warning"
+      ],
+      "related_requirements": ["FR-1", "FR-2", "FR-3", "FR-4", "FR-5", "FR-6", "NFR-1", "NFR-2", "NFR-3"]
+    },
+    {
+      "id": "C-2",
+      "name": "MCP Tool Handler",
+      "purpose": "Expose the progress report as a new MCP tool named 'get_progress_report', validate inputs, delegate to the Task Aggregator, and return a structured tool response.",
+      "responsibilities": [
+        "Register the 'get_progress_report' tool with the MCP server following existing tool registration patterns",
+        "Accept and validate the 'projectRoot' and 'featureName' input parameters",
+        "Delegate aggregation entirely to the Task Aggregator component",
+        "Format and return the aggregated result as a stable, versioned JSON tool response",
+        "Return a clear empty-state or error response when no task files are found"
+      ],
+      "related_requirements": ["FR-4", "FR-6", "FR-7", "NFR-4", "C-2", "C-3"]
+    }
+  ],
+  "data_flows": [
+    {
+      "from": "MCP Client (developer or agent)",
+      "to": "C-2",
+      "description": "Caller invokes get_progress_report with projectRoot and featureName parameters"
+    },
+    {
+      "from": "C-2",
+      "to": "C-1",
+      "description": "Handler passes validated projectRoot and featureName to the Task Aggregator to perform file discovery and aggregation"
+    },
+    {
+      "from": "On-disk artifacts (tasks-<C-ID>.json)",
+      "to": "C-1",
+      "description": "Task Aggregator reads all per-component task files from specs/features/<featureName>/components/ — read-only, no writes"
+    },
+    {
+      "from": "C-1",
+      "to": "C-2",
+      "description": "Task Aggregator returns structured aggregate object (per-component breakdown, totals, completion percentage, summary string, warnings)"
+    },
+    {
+      "from": "C-2",
+      "to": "MCP Client (developer or agent)",
+      "description": "Handler returns the final structured progress report as the MCP tool response"
+    }
+  ],
+  "open_design_questions": [
+    "[DESIGN_DECISION] Should completion percentage denominator include blocked tasks (done/total) or exclude them (done/(total - blocked))? Recommendation: use done/total to keep the metric simple and consistent; document in spec.",
+    "[DESIGN_DECISION] Should the MCP tool response include a Markdown-formatted text field for human readability in addition to the structured JSON payload, following the pattern of other tools in the server?",
+    "[CLARIFICATION] Should individual task IDs and their statuses be included in the per-component breakdown, or only aggregate counts per component?"
+  ]
+}

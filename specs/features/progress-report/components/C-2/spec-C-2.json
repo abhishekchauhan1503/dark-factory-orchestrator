@@ -1,0 +1,90 @@
+{
+  "workflow": "component_spec",
+  "problem_id": "progress-report",
+  "component_id": "C-2",
+  "component_name": "MCP Tool Handler",
+  "scope_of_spec": "Registration of the 'get_progress_report' MCP tool within the existing dark-factory-orchestrator MCP server, input validation, delegation to the Task Aggregator (C-1), and formatting of the structured tool response returned to the caller.",
+  "overview": "The MCP Tool Handler is a thin controller that exposes the progress-report capability as a first-class MCP tool named 'get_progress_report'. It follows the same registration and response pattern as the existing tools in the server (advance_factory, get_next_task, etc.). It accepts projectRoot and featureName, validates that both are non-empty strings, delegates all aggregation work to C-1, and wraps the AggregateResult in a stable MCP tool response. It owns no aggregation logic and introduces no new runtime dependencies.",
+  "responsibilities": [
+    "Register the 'get_progress_report' tool with the MCP server's tool list, providing a name, description, and input schema following existing tool registration conventions",
+    "Validate that the 'projectRoot' input parameter is a non-empty string; return a structured error response if not",
+    "Validate that the 'featureName' input parameter is a non-empty string; return a structured error response if not",
+    "Invoke the Task Aggregator (C-1) aggregateTasks function with the validated inputs",
+    "Format the AggregateResult from C-1 into a final MCP tool response containing: a text field with the human-readable summary string, and a structured JSON payload with the full report",
+    "Return a clear error response (not a thrown exception) if C-1 returns an unexpected error"
+  ],
+  "interfaces": {
+    "apis": [
+      {
+        "name": "get_progress_report",
+        "description": "MCP tool that returns an aggregated progress report for a given feature, including task counts by status, per-component breakdown, and completion percentage.",
+        "method": "MCP_TOOL",
+        "path": "N/A — registered as an MCP tool, not an HTTP endpoint",
+        "request": {
+          "query_params": [],
+          "headers": [],
+          "body_schema": "{ projectRoot: string (required, non-empty), featureName: string (required, non-empty) }"
+        },
+        "response": {
+          "status_codes": [],
+          "body_schema": "MCP tool response: { content: [{ type: 'text', text: <summary string> }], structuredContent: { featureName: string, components: ComponentBreakdown[], totals: StatusCounts, completionPct: number, summary: string, warnings: string[] } }"
+        },
+        "related_requirements": ["FR-2", "FR-3", "FR-4", "FR-5", "FR-6", "FR-7", "NFR-4"]
+      }
+    ],
+    "events": [],
+    "data_models": [
+      {
+        "name": "ToolInputSchema",
+        "fields": {
+          "projectRoot": "string — absolute path to the repository root",
+          "featureName": "string — the feature identifier (e.g. 'progress-report')"
+        }
+      },
+      {
+        "name": "ToolResponse",
+        "fields": {
+          "content": "Array<{ type: 'text', text: string }> — human-readable summary for MCP clients",
+          "structuredContent": "AggregateResult — the full structured report from C-1 (see C-1 spec for schema)"
+        }
+      },
+      {
+        "name": "ToolErrorResponse",
+        "fields": {
+          "content": "Array<{ type: 'text', text: string }> — error description",
+          "isError": "boolean — always true on error"
+        }
+      }
+    ]
+  },
+  "behavior": [
+    "1. The tool handler is registered at server startup alongside existing tools (advance_factory, get_next_task, submit_debug_report, validate_task_graph)",
+    "2. When the tool is invoked, extract 'projectRoot' and 'featureName' from the input arguments",
+    "3. Validate 'projectRoot': if missing or empty string, return ToolErrorResponse with text 'projectRoot is required and must be a non-empty string'",
+    "4. Validate 'featureName': if missing or empty string, return ToolErrorResponse with text 'featureName is required and must be a non-empty string'",
+    "5. Call aggregateTasks({ projectRoot, featureName }) from C-1",
+    "6. If aggregateTasks throws an unhandled exception, catch it and return ToolErrorResponse with text 'Internal error during aggregation: <error.message>'",
+    "7. On success, construct ToolResponse: content[0].text = AggregateResult.summary; structuredContent = the full AggregateResult object",
+    "8. Return the ToolResponse to the MCP caller"
+  ],
+  "edge_cases": [
+    "projectRoot is provided but points to a path where the feature directory does not exist: C-1 handles this gracefully and returns all-zero counts with a warning — C-2 must pass this result through unchanged, not treat it as an error",
+    "featureName contains path traversal characters (e.g. '../'): C-2 must reject this with a ToolErrorResponse stating 'featureName must not contain path traversal sequences' before calling C-1",
+    "C-1 aggregateTasks call throws synchronously or rejects a promise: C-2 catches the exception and returns ToolErrorResponse rather than crashing the MCP server process",
+    "Both inputs are valid but the feature has no components yet (empty directory): C-1 returns a valid all-zero result; C-2 returns this as a normal ToolResponse with completionPct 0.0 — not an error",
+    "Caller omits both required parameters entirely: C-2 validates and returns a single ToolErrorResponse identifying both missing fields"
+  ],
+  "constraints_and_considerations": [
+    "Must follow the existing MCP tool registration pattern in the server source — do not introduce a new registration mechanism",
+    "Must not perform any file I/O, path resolution, or task aggregation directly — all such work is delegated to C-1 (Architectural Invariant #1: controllers are thin)",
+    "The structuredContent field name and schema are the stable public contract (NFR-4); field names must not be renamed without a version bump",
+    "No new npm/runtime dependencies may be introduced (Constraint C-3 from requirements)",
+    "Path traversal validation must occur in C-2 before the featureName is passed to C-1 to prevent directory escape attacks",
+    "The tool description registered with MCP must be precise enough for agent callers to invoke it correctly without reading source code"
+  ],
+  "related_requirements": ["FR-4", "FR-5", "FR-6", "FR-7", "NFR-4", "C-2", "C-3"],
+  "spec_open_questions": [
+    "[DESIGN_DECISION] Should 'structuredContent' be a top-level field in the MCP response object, or embedded inside the 'content' array as a second item of type 'application/json'? RESOLVED: use a top-level 'structuredContent' field, consistent with the pattern used in other tools in this server that return both text and structured data.",
+    "[DESIGN_DECISION] Should warnings from C-1 be surfaced in the text content field or only in structuredContent? RESOLVED: include a brief warning count in the text summary only if warnings.length > 0 (e.g. append ' (2 warnings — check structuredContent.warnings)'). Full warning strings remain in structuredContent.warnings only."
+  ]
+}
